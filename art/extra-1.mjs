@@ -141,7 +141,7 @@ function tower(lit,people=''){
    b('#a4c3b8',[-191,112,1],[-135,94,5],[-25,82,2],[96,91,0]))
  +people+times(13,i=>{let x=-179+i*30,y=76+x*x*.0011;return l('M'+x+' '+(y+3)+'l-2 -59',night,i%3?5:8)+e(x-2,y-55,i%3?4:6,i%3?4:6,night)})+
   l('M-181 56Q-5-14 180 56M-180 84Q0 14 182 84',night,6)+
-  b(lit?gold:'#6eaaba',[-182,56,0],[-108,32,3],[0,20,2],[82,27,0]))+glow(-130,-28,126,'#ffed69',lit?.47:0)
+  b(lit?gold:'#6eaaba',[-182,56,0],[-108,32,3],[0,20,2],[82,27,0]))+glow(-130,-28,126,'#ffed69',people?.11:lit?.47:0)
  return s
 }
 function cottage(lit){
@@ -337,9 +337,9 @@ function highLamp(){
    l('M-92 1L-93 143M-5 25L-5 164M86-2L87 142',night,8),night,8)
  s+=e(0,-63,160,116,night)+e(-2,-77,159,112,'#1c304a')+
   shape('M-153-87Q-133-182-20-215L19-214Q139-185 148-83C150-21 82 18 0 18Q-150 15-153-87Z',
-   L(-144,-83,111,-75,'#ed6636','#982c35','#65223c','#281b3b'),
-   p('M-4-222Q-117-151-110-17L-183-35L-115-212Z','#a42d31')+
-   b('#ef7740',[-150,-102,1],[-124,-153,10],[-61,-201,0])+
+   L(-144,-83,111,-75,'#d55836','#892639','#4c213c','#211b3b'),
+   p('M-4-222Q-117-151-110-17L-183-35L-115-212Z','#97303a')+
+   b('#e27140',[-150,-102,1],[-124,-153,10],[-61,-201,0])+
    l('M-7-219Q-106-128-65 12M4-219Q-1-111 1 21M12-218Q100-128 79 16M20-220Q130-150 137-54M-14-214Q-138-123-118-14',night,5.5),night,5)+
   e(0,-207,24,20,night)+e(-3,-215,18,15,'#c2462e')+p('M-7-216L-5-262L3-280L8-215Z',night)+
   b('#88c0b7',[-159,-76,0],[-140,-21,4],[-79,24,3],[-15,38,0])
@@ -358,12 +358,53 @@ export function fromAbove(){
  let station=shoal()+highWall()+roofTop()+highLamp()
  // Wind at her back, one hand on the curving rail.
  let child=p('M-120 101L-107 150L-139 171L-153 151L-159 105Z',deep)+
-  boot(-143,145,10,.29,true)+boot(-118,152,-4,.27,true)+
-  p('M-168 86Q-117 66-108 104L-103 146Q-146 166-163 137Z',honey,I,2.3)+
-  p('M-129 92Q-115 87-107 116L-129 136L-144 125Z',lemon,I,2)+
-  pipHead({x:-154,y:79,s:.327,hood:true,flip:true,tilt:-25,mouth:'oh',gaze:[1,1.5],light:-1})
+  boot(-141,134,10,.27,true)+boot(-118,142,-4,.27,true)+
+  p('M-167 83Q-121 66-110 103L-103 146Q-146 166-163 137Z',honey,I,2.3)+
+  p('M-135 90Q-115 87-107 116L-129 136L-144 125Z',lemon,I,2)
+ let head=pipHead({x:-160,y:66,s:.353,hood:true,flip:true,tilt:-25,mouth:'oh',gaze:[1,1.5],light:-1})
  let a=angle*Math.PI/180
- let px=-154-.327*(32*Math.cos(.436)-35*Math.sin(.436)),py=79+.327*(35*Math.cos(.436)+32*Math.sin(.436))
- mark('pip',x+s*(px*Math.cos(a)-py*Math.sin(a)),y+s*(px*Math.sin(a)+py*Math.cos(a)),s*.327*109)
- return g(at(x,y,s,angle),station+child+railFront()+hand(-127,120,26,.365,true))
+ let px=-160-.353*(32*Math.cos(.436)-35*Math.sin(.436)),py=66+.353*(35*Math.cos(.436)+32*Math.sin(.436))
+ mark('pip',x+s*(px*Math.cos(a)-py*Math.sin(a)),y+s*(px*Math.sin(a)+py*Math.cos(a)),s*.353*109)
+ return g(at(x,y,s,angle),station+child+railFront()+hand(-127,120,26,.365,true)+head)
+}
+
+ // Exact stitching, ribs and pompom from grandadHead, transferred to the Moon.
+export function woollyHat(x,y,scale,angle){
+ let wool=L(-64,-113,68,-66,'#bf3821','#ff5b19','#ff9325')
+ let cap='M-93-21Q-113-79-77-110Q-20-150 48-105Q76-86 80-54Z'
+ let band='M-93-2C-106-7-116-39-104-48Q-30-92 75-81Q88-81 91-57L88-43C11-47-26-34-93-2Z'
+ let s=''
+  s+=shape(cap,wool,times(8,i=>b('#c24021',[-77,-119,1],[-93+i*19,-84-4*Math.sin(i),3],[-87+i*23,-22,0])),I,3.8)
+  s+=shape(band,L(-91,-36,84,-62,'#d33919','#ff721a','#ff9325'),
+   times(19,i=>{let x=-98+i*10.5,y=-43-(x+99)*.365+(x+99)**2*.00086
+    return l('M'+x+' '+(y-5)+'q-1 17 '+(14-i*.58)+' 44','#bf401b',3)+b('#ffb741',[x+4,y-6,0],[x+6,y+6,2.3],[x+9,y+21,0])})+
+   b('#ffce55',[-103,-49,0],[-34,-74,3],[32,-81,4],[75,-79,2],[89,-65,0]),I,3.4)
+  s+=g(at(-70,-123,1,-7),p('M-19 10Q-31 2-24-7L-20-5Q-21-19-7-19L-11-24Q5-28 13-17L16-21Q30-10 22 3Q31 15 13 21L14 25Q-2 29-10 18L-16 22Q-23 19-19 10Z',wool,I,3)+b('#ffb233',[-14,-9,0],[-6,-16,5],[6,-16,2],[14,-8,0]))
+
+ return g(at(x,y,-scale,angle,scale),s)
+}
+// Seen from the other end of the island. Mirror the lantern, leaving the
+// two people facing the Moon. The deck in tower() starts 31 below the lens.
+export function goodnight(x,y,s){
+ let a=-12
+ let head=(name,hx,hy,k,mx,my,size)=>{
+  let angle=a*Math.PI/180
+  mark(name,x+s*(hx+k*(mx*Math.cos(angle)-my*Math.sin(angle))),
+   y+s*(31+hy+k*(my*Math.cos(angle)+mx*Math.sin(angle))),s*size*k)
+ }
+ let people=grandad({x:76,y:-54,s:.30,tilt:a,hat:false,arms:[-3,-6],gaze:[1,-1.5]})+
+   g(at(146,-9,.327),
+    p('M-58 186L-45 259H-20L-3 208L31 258L63 246L55 179Z',deep,I,4)+
+    boot(42,234,-5)+boot(-32,237,6,1,true)+
+    p('M38 113Q69 163 125 135Q157 122 181 32L136 13Q115 72 93 76L50 63Z',lemon,I,5)+
+    p('M124 27L137-2L190 20L178 47Z',honey,I,4)+
+    p('M-46 70Q-74 83-66 133L-86 212Q13 239 94 205L63 84Q39 64-46 70Z',L(-64,147,53,122,honey,lemon,'#ffef65'),I,5)+
+    l('M20 79L38 218',brass,3)+times(3,i=>e(37+4*i,105+i*35,6,6,I))+
+    p('M-32 68Q-74 59-95 125L-69 176L-34 145L-44 127L-31 115',honey,I,4)+
+    hand(-53,158,-22,1.04)+
+    g(at(171,-11,1.54,23),p('M-16 13Q-29 5-31-5Q-32-12-26-12L-17-4L-21-25Q-18-34-12-27L-8-15L-8-33C-8-41 1-41 2-34L3-15L7-30C10-37 17-33 16-27L13-11Q22-26 25-19Q28-13 17 7L11 16Z','#e87c47',I,4)))+
+    pipHead({x:146,y:-9,s:.327,tilt:a,hood:false,gaze:[1.3,-1.2],expression:'pleased',eyes:'calm'})
+ head('grandad',76,-54,.3,34,62,103)
+ head('pip',146,-9,.327,32,35,95)
+ return g(at(x,y,-s,0,s),tower(true,g(at(0,0,-1,0,1),people))+cottage(true)+g(at(-1245,-332),island()))
 }

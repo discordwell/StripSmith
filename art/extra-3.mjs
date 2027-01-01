@@ -1,6 +1,6 @@
 // The sea sequence. Work in storyboard units and keep the original 2:1
 // drawing scale inside paint.finish so the grain matches 5c.
-import { begin, finish, bg, p, l, e, g, op, at, rot, linear as L, glow, ink as b, shape, dash, times, rand } from './paint.mjs'
+import { begin, finish, bg, p, l, e, g, op, at, rot, linear as L, glow, ink as b, clip, shape, dash, times, rand } from './paint.mjs'
 import { pipHead, moon, hand } from './rig.mjs'
 import { bank, rain, breaker, spray, drop, ripple, deep, blue, foam } from './sea.mjs'
 
@@ -194,11 +194,19 @@ export function idea(){
  return s
 }
 export function affront(){
- return glow(181,270,234,'#ffdb47',.53)+
+ return glow(181,249,253,'#ffcd37',.67)+glow(180,247,199,'#fff764',.93)+
+   glow(180,247,165,'#fffec4',1)+
+   op(.13,p('M149 222L-65 180L-58 229ZM202 193L268 61L232 174ZM115 192L-28 69L87 196ZM85 249L-27 314L105 276Z',butter))+
+   op(.66,l('M34 181L7 228M94 109L72 150M117 118L105 140M44 274L26 307M237 108L228 125M290 83L267 123',glint,1.13))+
+
    moon({name:'moon',x:181,y:245,s:1.3,flip:true,tilt:16,expression:'shouting',gaze:[.74,1.3]})+
    g(at(181,245,-1.3,16,1.3),
-    b(I,[-4,-20,0],[2,-22,1.9],[8,-20,3.3],[14,-15,0])+
-    b(I,[66,-21,0],[61,-23.5,1.9],[55,-22,3.1],[50,-17,0]))+
+    b(I,[-4.32,-19.79,0],[1.3,-21.45,2.85],[10,-18,3.45],[16,-10.5,.4])+
+    b(I,[66.4,-21.61,0],[61.4,-23.05,2.55],[53.4,-20.04,3.12],[48.2,-13.3,.4])+
+    b('#ae5c30',[19,-17,0],[19,-13,.92],[21,-10,0])+
+    b('#ae5c30',[44,-19,0],[44,-15,.92],[42,-12,0])+
+    b('#e09b49',[-28,24,0],[-17,29,1],[-6,27,0])+
+    b('#e09b49',[84,19,0],[79,24,.96],[70,26,0]))+
    g(at(0,-15),p('M246 146Q266 155 280 176Q268 169 267 188Q264 199 261 190Q260 163 246 146Z',mint)+
    b(glint,[256,155,0],[265,167,1.4],[264,185,0])+
    drop(264,209,.46)+trickle(64,234,.81,-3)+trickle(235,278,.88,4,true)+
@@ -262,10 +270,10 @@ function pull(home){
     L(-19,0,-10,-40,'#e06a18','#ffbe11','#fff573'),
     b(brass,[-14,-38,0],[-10,-25,1.6],[-5,-18,0]),I,1.8)+
   g(at(-33,-23,.44,21),cuff('M-4-24L19-22L14 23L-6 23Z',5,-8))
- return shape('M-54-55Q-65-38-42-3L-39 5L43 5Q30-17 0-47Z',L(-41,0,-12,-43,'#bf511b','#ffb80c','#ffea36'),
-   p('M-65-59L-5-39L-29-29L-18 1L-59 13Z','#e37b1b'),I,1.8)+
-   p('M-11-48Q13-42 24-35L46-31L39-12L5-16L-20-27Z','#ffbd12',I,1.6)+
-   p('M-46-46C-62-35-50-15-24-11Q-1-10 23-20L20-39Q0-35-12-34L-27-48Z',L(-27,-5,-25,-40,'#da6719','#ffb70b','#fff76f'),I,1.9)+
+ return shape('M-72-55Q-68-26-42-3L-39 5L43 5Q30-17 0-47Z',L(-41,0,-12,-43,'#bf511b','#ffb80c','#ffea36'),
+   p('M-78-59L-5-39L-29-29L-18 1L-58 13Z','#e37b1b'),I,1.8)+
+   p('M-23-48Q14-42 23-35L48-29L43-12L5-16L-29-27Z','#ffbd12',I,1.6)+
+   p('M-55-46C-71-35-50-15-24-11Q-1-10 23-20L20-39Q0-35-12-34L-40-49Z',L(-27,-5,-25,-40,'#da6719','#ffb70b','#fff76f'),I,1.9)+
    b(brass,[-22,-15,0],[-17,-27,1.8],[-20,-34,0])+
    b(butter,[-14,-32,0],[8,-34,1.9],[18,-37,0])+
    g(at(13,-28,.4,-12),cuff('M-5-24L17-24L17 24L-5 24Z',4,-9))
@@ -274,14 +282,14 @@ function pull(home){
 export function rowing(x,y,s,angle,home=false){
  let tr=at(x,y,s,angle),flip=home?'scale(-1 1)':''
  let [aft,near]=gunwales(home)
- let k=home?1:-1,dx=home?-37:9,dy=home?-74:-79,rad=angle*Math.PI/180
+ let k=home?1:-1,dx=home?-51:9,dy=home?-77:-79,rad=angle*Math.PI/180
  let h=pipHead({name:'pip',x:x+s*(dx*Math.cos(rad)-dy*Math.sin(rad)),y:y+s*(dx*Math.sin(rad)+dy*Math.cos(rad)),
-   hood:true,turn:'profile',s:s*(home?.374:.409),tilt:home?angle+7:angle+5,
-   brows:'shouting',mouth:home?'pout':'shouting',gaze:home?[1,.25]:[1,-1]})
+   hood:true,turn:'profile',s:s*(home?.374:.409),tilt:home?angle+15:angle+5,
+   brows:'shouting',eyes:home?'closed':'calm',mouth:home?'worried':'shouting',gaze:home?[1,.25]:[1,-1]})
  return g(tr,g(flip,aft)+pull(home))+h+
   g(tr,g(flip,near)+
    g(at(home?22:-24,home?-31:-39,k,home?29:-35,1),oar())+
-   (home?hand(43,-20,24,.425,true)+hand(23,-31,24,.465,true)+drop(-3,-81,.29):
+   (home?hand(43,-20,24,.447,true)+hand(23,-31,24,.465,true)+drop(-13,-75,.29)+drop(-78,-88,.25)+b(butter,[-15,-32,0],[2,-34,1.5],[11,-35,0]):
      hand(-24,-39,-30,.45)+hand(-42,-26,-31,.48)+drop(48,-87,.28))+
    (home?crutch(64,-1,k):crutch(-62,-4,k)))
 }
@@ -344,7 +352,7 @@ function cottage(){
 }
 
 function island(){
- let d='M779 1308L945 1158L1041 1132L1106 1045L1166 1056L1220 1027L1389 1057L1496 1044L1555 1071L1622 1041L1745 1096L1750 1667L779 1688Z'
+ let d='M779 1308L945 1158L1041 1132L1106 1045L1166 1056L1220 1027L1389 1057L1496 1044L1555 1071L1622 1041L1745 1096L1802 1196L1883 1244L1881 1300L1985 1384L1782 1656L312 1612L499 1539L527 1473L698 1417Z'
  return shape(d,night,
  p('M840 1332L981 1173L1011 1194L1082 1144L1148 1064L1108 1040L947 1111Z','#39678a')+
  p('M1087 1150L1209 1066L1211 1046L1312 1064L1161 1104L1172 1128L1091 1182Z','#223a59')+
@@ -359,18 +367,27 @@ export function lighthouse(x,y,s){
  return g(at(x,y,s),g(at(-1245,-332),tower()+cottage()+island()))
 }
 export function surfer(){
- return moon({name:'moon',x:704,y:179,s:1.015,tilt:12,flip:true,brows:'worried',eyes:'worried',mouth:'oh',gaze:[1.08,.78]})+
+ return line('M618 167Q601 166 601 182',3.8,false)+line('M787 165Q806 166 806 177',3.8,false)+
+  moon({name:'moon',x:704,y:179,s:1.015,tilt:12,flip:true,brows:'worried',eyes:'worried',mouth:'oh',gaze:[1.08,.78]})+
   p('M791 125Q804 147 814 148Q829 151 817 155Q803 155 811 166Q821 179 829 177Q851 179 842 186Q837 192 821 186Q804 177 798 196Q790 207 793 191Q807 167 791 125Z','#72c4b5')+
   b(glint,[798,149,0],[809,171,2],[828,184,1.5],[840,184,0])+
   g(at(786,105,1,77),drop(32,-24,.41)+drop(69,-68,.44)+drop(40,-55,.23))+
-  trickle(755,154,.6,-32)+trickle(628,121,.41,-21,true)
+  trickle(755,154,.6,-32)+trickle(622,130,.37,-18,true)
 }
 export function tow(){
  // A turn round the Moon and a small, tight knot on the windward side.
- return op(.5,l('M606 191Q620 229 709 237Q781 242 805 194','#ebb344',8))+
-  line('M603 181C601 205 637 223 684 230Q782 245 805 186',3.8)+
+ return op(.52,l('M607 196C621 220 660 232 699 236Q785 244 801 196','#ebb344',5))+
+  line('M601 182C601 207 637 223 684 230C756 241 795 223 804 194Q810 167 796 164',3.8)+
+  p('M790 146Q797 163 813 169Q808 167 814 182Q803 174 799 175C797 183 789 186 792 173Q796 160 790 146Z','#72c4b5')+
+  b(glint,[792,150,0],[796,160,1],[805,169,1],[815,175,0])+
   line('M490 220L608 196',3.7)+
   line('M610 201Q602 194 605 189',3.8)+line('M606 201L601 192',3.5)+
   line('M601 199L599 194',3.5)+
   line('M602 196Q593 199 590 210',3.2)
+}
+
+// The blade is on the near side of the long white wake.
+export function dippedBlade(x,y,s,angle){
+ return g(at(x,y,s,angle),g(at(22,-31,1,29),
+  clip('M76-28H215V33H76Z',oar())))
 }

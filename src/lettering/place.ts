@@ -106,7 +106,8 @@ const costOf = (w: Words, s: Shape, at: Pt, head: Head | undefined, state: State
   const mine = boxAt(at, s.body)
   const area = mine.w * mine.h
   const [fx, fy] = [(at.x - box.x) / box.w, (at.y - box.y) / box.h]
-  let cost = s.cost * 1.2
+  // What sticks out of the panel counts for a balloon that a person has placed: of two shapes the one that fits is taken.
+  let cost = s.cost * 1.2 + (isBalloon(w.kind) && w.kind !== 'shout' ? 25 * (1 - overlap(mine, box) / area) : 0)
 
   for (const h of heads) {
     const face: Box = { x: h.mouth.x - h.r, y: h.mouth.y - h.r * 1.5, w: h.r * 2, h: h.r * 2.1 }
