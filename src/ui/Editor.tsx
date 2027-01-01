@@ -43,9 +43,7 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
     const [top, bottom] = [70, innerHeight * 0.48]
     if (box.top >= top && box.bottom <= bottom) return
     const off = box.height > bottom - top ? box.top - top : box.top < top ? box.top - top : box.bottom - bottom
-    // One frame later the settings are open and the page has its room to scroll.
-    const frame = requestAnimationFrame(() => scrollBy({ top: off, behavior: 'smooth' }))
-    return () => cancelAnimationFrame(frame)
+    scrollBy({ top: off, behavior: 'smooth' })
   }, [chosen])
 
   const spot = (e: PointerEvent): Pt => {

@@ -416,7 +416,8 @@ const titleOf = (chosen: Chosen, comic: Comic, page: Page): string => {
 
 export function Inspector({ comic, page, onSwap, swapping }: { comic: Comic; page: Page; onSwap: (id: string | null) => void; swapping: boolean }): ReactNode {
   const chosen = useApp((a) => a.chosen)
-  const [open, setOpen] = useState(false)
+  // On a phone the settings of the page itself stay folded until they are asked for.
+  const [unfolded, setUnfolded] = useState(false)
   const box = useRef<HTMLElement>(null)
   const panel = chosen.kind === 'panel' ? page.panels.find((p) => p.id === chosen.id) : chosen.kind === 'words' ? page.panels.find((p) => p.id === chosen.panel) : undefined
   const words = chosen.kind === 'words' ? panel?.words.find((w) => w.id === chosen.id) : undefined
@@ -424,15 +425,16 @@ export function Inspector({ comic, page, onSwap, swapping }: { comic: Comic; pag
   const what = JSON.stringify(shown)
   useEffect(() => {
     box.current?.scrollTo(0, 0)
-    setOpen(shown.kind !== 'nothing')
+    setUnfolded(false)
   }, [what])
+  const open = shown.kind !== 'nothing' || unfolded
   return (
     <aside className={`inspector ${open ? 'open' : ''}`} ref={box}>
       <header>
         <h2>{titleOf(shown, comic, page)}</h2>
         {shown.kind === 'nothing' ? (
           <>
-            <button className="sheetknob" onClick={() => setOpen(!open)}>
+            <button className="sheetknob" onClick={() => setUnfolded(!unfolded)}>
               {open ? 'Close' : 'Layout'}
             </button>
             <button onClick={() => choose({ kind: 'people' })}>People and look</button>
