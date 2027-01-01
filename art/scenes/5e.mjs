@@ -1,5 +1,5 @@
-import { p, g, at, linear as L, ink as b, glow, shape } from '../paint.mjs'
-import { breaker, deep, blue, drop, spray } from '../sea.mjs'
+import { p, linear as L, ink as b, glow, shape } from '../paint.mjs'
+import { breaker, deep, blue } from '../sea.mjs'
 import { picture, squall, lashes, thinking } from '../extra-3.mjs'
 export default function draw(metadata={}){
  return picture(metadata,290,496,554,()=>{

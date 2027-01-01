@@ -1,7 +1,7 @@
 // Moon Overboard · seaward views. All composition coordinates refer to the trim.
-import { finish, p, l, e, r, g, at, op, ink as b, linear as L, rad, glow, shape, clip, rand, times, dash, mark } from './paint.mjs'
-import { pipHead, hand, boot, gull, moon, grandad, pip } from './rig.mjs'
-import { deep, blue, foam, spray, breaker, ripple, drop, rain, bank } from './sea.mjs'
+import { finish, p, l, e, r, g, at, op, ink as b, linear as L, glow, shape, rand, times, dash, mark } from './paint.mjs'
+import { pipHead, hand, boot, grandad } from './rig.mjs'
+import { deep, blue, foam, spray, breaker, ripple, rain, bank } from './sea.mjs'
 const I='#211932', night='#09152e', dim='#132e50', mint='#68babb', gold='#ffd55b',
  shine='#fff8af', tile='#ed492b', brass='#af4620', lemon='#ffdc32', honey='#ffad12'
 export function printPicture(scene,metadata,grain=.174){
@@ -112,7 +112,7 @@ function tower(lit,people=''){
   b(lit?shine:'#88d0c8',[-98,218,2],[-115,370,6],[-140,570,7],[-158,740,2])+
   times(58,i=>{let x=rand(-142,96),y=rand(289,765);return op(rand(.08,.25),l('M'+x+' '+y+'l'+rand(6,37)+' '+(x*.018),i%3?night:shine,rand(2,6)))})+
   windowPane(-55,272,28,51,-4)+windowPane(-65,412,30,53,-4)+windowPane(-78,575,35,58,-5,'#ffb342')+
-  l('M-74 601L-44 598M-58 578L-55 629',night,5)+glow(-62,602,97,'#ff9b36',lit?.31:.56),night,6)
+  l('M-74 601L-44 598M-58 578L-55 629',night,5)+glow(-62,602,97,'#ff9b36',lit ? .31 : .56),night,6)
  s+=p('M-168 134L-143 103L152 108L177 134L98 220Q7 191-100 218Z',dim,night,6)+
   p('M-159 143L-92 211L-74 205L-117 137Z','#548099')+
   times(5,i=>p('M'+(-110+i*52)+' 133l'+(42-i*22)+' 65l-10 12l'+(-56+i*21)+'-78Z',night))
@@ -141,7 +141,7 @@ function tower(lit,people=''){
    b('#a4c3b8',[-191,112,1],[-135,94,5],[-25,82,2],[96,91,0]))
  +people+times(13,i=>{let x=-179+i*30,y=76+x*x*.0011;return l('M'+x+' '+(y+3)+'l-2 -59',night,i%3?5:8)+e(x-2,y-55,i%3?4:6,i%3?4:6,night)})+
   l('M-181 56Q-5-14 180 56M-180 84Q0 14 182 84',night,6)+
-  b(lit?gold:'#6eaaba',[-182,56,0],[-108,32,3],[0,20,2],[82,27,0]))+glow(-130,-28,126,'#ffed69',people?.11:lit?.47:0)
+  b(lit?gold:'#6eaaba',[-182,56,0],[-108,32,3],[0,20,2],[82,27,0]))+glow(-130,-28,126,'#ffed69',people ? .11 : lit ? .47 : 0)
  return s
 }
 function cottage(lit){
@@ -153,7 +153,7 @@ function cottage(lit){
  times(5,i=>l('M'+(-94+i*30)+' -43l-49 62','#431e35',3))+
  windowPane(-76,55,37,42,-2,'#0c1c36')+windowPane(74,28,32,43,-2,'#10213d')+
  p('M-14 121V48H19L24 121Z',night)+l('M-58 55V98M-76 78H-40M90 28V71M75 51H106',night,5)
- 
+
  return g(at(186,616),s)
 }
 
@@ -224,7 +224,7 @@ function stormSurf(on){
   b(on?shine:mint,[80,365,0],[198,365,3],[261,358,1.7],[324,356,0])+
   b(edge,[342,376,0],[400,393,4],[447,387,1],[483,377,0])+
   spray(312,365,53,26,edge,17,.67)+
-  impact(on?493:477,on?320:337,on?.87:.97)+g(at(on?0:9,on?0:-11),
+  impact(on?493:477,on?320:337,on ? .87 : .97)+g(at(on?0:9,on?0:-11),
    p('M716 436Q828 371 782 320Q825 337 855 390L846 459Z','#235078')+
    b('#174367',[767,400,0],[814,370,14],[843,367,0])+
    p('M767 305Q802 306 812 336Q822 356 873 372L855 379Q814 379 808 359Q800 375 775 377Q793 361 786 347Q800 359 799 342Q777 323 765 325Q780 320 791 327Q785 313 767 305Z','#71c3bc')+
@@ -270,7 +270,7 @@ export function squall(on){
  let s=r(-110,-105,1200,750,L(260,-21,283,362,'#091533','#122c55','#285777',on?'#448596':'#316981'))+
   op(.56,bank(57,79,.93,'#142949')+bank(492,52,1.34,'#101f40')+bank(747,141,1.51,'#132e51')+
    bank(-260,189,1.72,'#18345c')+bank(304,240,1.64,'#1b4163')+bank(588,281,1.6,'#2f6480')+bank(-74,278,.91,'#265677'))+
-  op(on?.87:.7,g(at(0,0,.66),rain(1540,522,378,-.63)))+
+  op(on ? .87 : .7,g(at(0,0,.66),rain(1540,522,378,-.63)))+
   (on?floodlight():glow(609,182,170,'#378ca7',.32))+
   stormWater(on)+reef()+lightStation(610,126,.294,on)+stormSurf(on)+
   op(.72,g(at(0,0,.84),rain(1170,572,132,-.63)))+
@@ -368,7 +368,7 @@ export function fromAbove(){
  return g(at(x,y,s,angle),station+child+railFront()+hand(-127,120,26,.365,true)+head)
 }
 
- // Exact stitching, ribs and pompom from grandadHead, transferred to the Moon.
+// Exact stitching, ribs and pompom from grandadHead, transferred to the Moon.
 export function woollyHat(x,y,scale,angle){
  let wool=L(-64,-113,68,-66,'#bf3821','#ff5b19','#ff9325')
  let cap='M-93-21Q-113-79-77-110Q-20-150 48-105Q76-86 80-54Z'

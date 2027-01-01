@@ -494,10 +494,10 @@ export function cocoaTable(){
 // Reverse angle at the table, just inside the line of the porthole.
 export function cocoaClose(){
  return bg(rad(595,251,686,'#ffc858','#e47b34','#9a3930','#572335'))+
-  p('M-80 242Q411 227 1000 262V336H-73Z',L(342,253,333,312,'#993f30','#6b2435'),floor,4)+
-  p('M-74 229Q378 210 991 248L1008 281Q521 244-81 265Z','#84302a',floor,4)+
-  b('#ffa04d',[-20,231,2],[237,226,4],[647,233,6],[960,249,0])+
-  porthole(-91,171,1.69,false)+glow(398,128,257,'#ffb84b',.26)
+  p('M-80 217Q411 202 1000 237V336H-73Z',L(342,253,333,312,'#993f30','#6b2435'),floor,4)+
+  p('M-74 188Q378 177 991 205L1008 242Q521 204-81 223Z','#84302a',floor,4)+
+  b('#ffa04d',[-20,189,2],[237,186,4],[647,193,6],[960,206,0])+
+  porthole(-109,159,1.62,false)+glow(398,128,257,'#ffb84b',.26)
 }
 
 export function asking(x,y,s,tilt){
@@ -509,6 +509,12 @@ export function asking(x,y,s,tilt){
   p('M-13 61C-57 70-96 38-108 72Q-126 97-69 113L-9 83Z','#ffb711',I,3.6)+
   b('#e87b15',[-107,77,0],[-96,91,4],[-74,94,0])+
   p('M-42 67L61 57L57 92L31 86L11 106Z','#ffda19',I,3.3)
- return g(at(x-14,y,s),coat)+pipHead({name:'pip',x,y,s,tilt,gaze:[1.7,-1],eyes:'calm',brows:'curious',mouth:'oh'})+
-  g(at(x-14,y,s),g(at(0,-39,-1,0,1),littleCup()+steam(-103,99,1.29)+hand(-73,133,62,1,true)))
+ return g(at(x-14,y,s),coat)+pipHead({name:'pip',x,y,s,tilt,gaze:[1.9,-.5],eyes:'calm',brows:'curious',mouth:'oh'})+
+  g(at(x-14,y,s),
+   p('M38 82Q67 74 96 93L175 79L184 107L69 139Z','#ffbf16',I,3.7)+
+   g(at(66,-51,-1,0,1),littleCup()+steam(-101,99,1.09))+
+   hand(185,87,94,.86,false)+hand(103,84,-37,.93,false)+
+   shape('M-46 131Q-35 90 0 99L29 107L74 73L104 105L70 142L-54 156Z',L(18,128,5,90,'#ffa616','#ffdf2a','#fff876'),
+    b('#c4581c',[15,107,0],[31,109,3],[38,137,0]),I,3.7)+
+   p('M54 80L76 64L107 103L86 119Z','#ffdc27',I,3.5)+e(75,82,4,4,I)+e(74,81,1.5,1.5,cream))
 }

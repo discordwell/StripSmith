@@ -1,4 +1,4 @@
-import { begin, bg, clip, p, l, e, g, op, at, linear as L, rad, glow, ink as b, rand, times, shape } from '../paint.mjs'
+import { begin, bg, clip, p, e, g, op, at, linear as L, glow, ink as b, rand, shape } from '../paint.mjs'
 import { ripple } from '../sea.mjs'
 import { moon } from '../rig.mjs'
 import { goodnight, woollyHat, printPicture } from '../extra-1.mjs'

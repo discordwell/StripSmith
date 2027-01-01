@@ -1,4 +1,4 @@
-import { p, g, at, op, glow, linear as L, ink as b, times, rand } from '../paint.mjs'
+import { p, g, at, glow, linear as L, ink as b, times, rand } from '../paint.mjs'
 import { breaker, spray, ripple, blue, deep } from '../sea.mjs'
 import { picture, squall, lashes, affront, idea } from '../extra-3.mjs'
 function sea(){

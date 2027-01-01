@@ -1,5 +1,5 @@
-import { p, l, e, g, at, op, linear as L, glow, ink as b, shape, times, rand } from '../paint.mjs'
-import { breaker, blue, deep, foam, spray, bank, rain } from '../sea.mjs'
+import { p, at, op, linear as L, glow, ink as b, shape } from '../paint.mjs'
+import { breaker, foam, spray, bank, rain } from '../sea.mjs'
 import { picture, squall, lashes, rowing } from '../extra-3.mjs'
 const light='#fffbb4', green='#84d4c1', teal='#348696', pale='#c8e7b5'
 function sea(){

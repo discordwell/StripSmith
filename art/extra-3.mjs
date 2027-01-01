@@ -1,12 +1,14 @@
 // The sea sequence. Work in storyboard units and keep the original 2:1
 // drawing scale inside paint.finish so the grain matches 5c.
-import { begin, finish, bg, p, l, e, g, op, at, rot, linear as L, glow, ink as b, clip, shape, dash, times, rand } from './paint.mjs'
+import { begin, finish, bg, p, l, e, g, op, at, linear as L, glow, ink as b, clip, shape, times, rand } from './paint.mjs'
 import { pipHead, moon, hand } from './rig.mjs'
-import { bank, rain, breaker, spray, drop, ripple, deep, blue, foam } from './sea.mjs'
+import { bank, rain, drop, deep, blue } from './sea.mjs'
 
 const I='#221933', brass='#bc581d', yolk='#ffdc32', butter='#fff7ac', glint='#fffeda', mint='#83ccbc', wet='#59afaf', rust='#6b2732'
 export function picture(metadata,w,h,seed,draw) {
  const home=w===900&&h===330
+ // On 6a the 6% allowance in paint rounds to (109,48) at 2x.
+ // Inset the trim origin by (11,72) to make a 120-unit border on all sides.
  const W=home?1822:2*w,H=home?804:2*h,x=Math.round(.06*W),y=Math.round(.06*H)
  const dx=home?120-x:0,dy=home?120-y:0
  begin(W,H,seed)
@@ -19,11 +21,11 @@ export function picture(metadata,w,h,seed,draw) {
   m.head=q(m.head*2)
  }
  metadata.width=Math.round(.85*metadata.width)
- metadata.height=Math.round(.85*metadata.height)
+ metadata.height=Math.round(metadata.height*metadata.width/(W+2*x))
  return svg
 }
 export function squall(w,h,lightX,lightY,radius,amount=.55,thin=false){
- const z=w>600?.65:.77
+ const z=w>600 ? .65 : .77
  let s=bg(L(w*.31,-10,w*.44,h*.82,'#091632','#123259','#287091'))+
    op(.34,bank(-208,h*.21,z,'#10264b')+bank(w*.49,h*.17,z*.94,'#0c1d43')+
       bank(w*.06,h*.36,z*1.21,'#326184')+bank(-60,h*.56,z*1.45,'#154064'))
@@ -284,7 +286,7 @@ export function rowing(x,y,s,angle,home=false){
  let [aft,near]=gunwales(home)
  let k=home?1:-1,dx=home?-51:9,dy=home?-77:-79,rad=angle*Math.PI/180
  let h=pipHead({name:'pip',x:x+s*(dx*Math.cos(rad)-dy*Math.sin(rad)),y:y+s*(dx*Math.sin(rad)+dy*Math.cos(rad)),
-   hood:true,turn:'profile',s:s*(home?.374:.409),tilt:home?angle+15:angle+5,
+   hood:true,turn:'profile',s:s*(home ? .374 : .409),tilt:home?angle+15:angle+5,
    brows:'shouting',eyes:home?'closed':'calm',mouth:home?'worried':'shouting',gaze:home?[1,.25]:[1,-1]})
  return g(tr,g(flip,aft)+pull(home))+h+
   g(tr,g(flip,near)+

@@ -1,5 +1,5 @@
-import { p, l, g, at, op, linear as L, glow, ink as b, shape, times, rand } from '../paint.mjs'
-import { bank, rain, breaker, deep, blue, foam, spray, ripple } from '../sea.mjs'
+import { p, op, linear as L, glow, ink as b, times, rand } from '../paint.mjs'
+import { bank, breaker, foam, spray, ripple } from '../sea.mjs'
 import { picture, squall, lashes, rowing, lighthouse, surfer, tow, line, dippedBlade } from '../extra-3.mjs'
 const gold='#fff5a9',white='#ffffd3', jade='#87d4b9',teal='#38969b',slate='#1c4c72'
 function landfall(){

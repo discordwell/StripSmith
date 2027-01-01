@@ -1,4 +1,4 @@
-import { p, g, at, op, linear as L, ink as b, glow, times, rand } from '../paint.mjs'
+import { p, g, at, linear as L, ink as b, glow, times, rand } from '../paint.mjs'
 import { breaker, blue, deep, spray, ripple, drop } from '../sea.mjs'
 import { picture, squall, lashes, startled, glub } from '../extra-3.mjs'
 const white='#fffebc',celadon='#90d8be',teal='#449c9f'

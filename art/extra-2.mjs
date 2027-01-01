@@ -387,7 +387,7 @@ export function dozingMoon(figure){
  return figure.replaceAll(b('#66322b',[-10,2,0],[-5,-2,2.7],[2,-3,3],[10,1,0]),
    b('#66322b',[-11,-1,0],[-5,3,2.8],[3,4,2.6],[10,0,0]))
 }
-export function dozingPip(x=0,y=0){
+export function dozingPip(x,y,k=1){
  let s=e(298,382,48,10,'#8b4734',3)+
    p('M302 342Q339 342 365 335C394 330 401 340 405 371L396 392L363 395L350 372L298 383Z',iron,I,2.3)+
    boot(391,366,-32,.6)+
@@ -411,8 +411,8 @@ export function dozingPip(x=0,y=0){
     b(sun,[246,375,0],[258,342,3],[274,318,2],[292,312,0])+
     b(brass,[294,343,0],[289,360,1.8],[282,367,0]),I,2.4)+
    p('M245 368L274 384L268 395L240 380Z',yolk,I,2)+e(257,382,2.2,2.2,I)
- let head=pipHead({name:'pip',origin:[x,y],x:289,y:269,s:.622,tilt:-33,flip:true,light:-1,eyes:'closed',mouth:'calm',brows:'curious'})
+ let head=pipHead({name:'pip',x:x+289*k,y:y+269*k,s:.622*k,tilt:-33,flip:true,light:-1,eyes:'closed',mouth:'calm',brows:'curious'})
  head=head.replaceAll(b(I,[-8,1,0],[-3,-4,4],[2,-5,4.5],[8,0,1]),
     b(I,[-10,-2,0],[-4,3,4.5],[4,4,4],[10,0,0]))
- return g(at(x,y),s+head)
+ return g(at(x,y,k),s)+head
 }

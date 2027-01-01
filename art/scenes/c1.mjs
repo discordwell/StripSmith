@@ -1,6 +1,6 @@
-import { begin, bg, p, l, e, at, g, op, clip, ink as b, glow, linear as L, times, rand } from '../paint.mjs'
+import { begin, bg, p, l, at, g, op, clip, ink as b, glow, linear as L, rand } from '../paint.mjs'
 import { moon, gull } from '../rig.mjs'
-import { rain, bank, breaker, deep, mid, blue, foam, spray, ripple, drop } from '../sea.mjs'
+import { rain, bank, breaker, mid, blue, spray, ripple, drop } from '../sea.mjs'
 import { printPicture, skiff, boatInside, hauler, tow, grip } from '../extra-1.mjs'
 const light='#fffbb2', mist='#8ad2c4', salt='#58b4b7', night='#081732'
 

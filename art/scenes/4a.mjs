@@ -1,8 +1,8 @@
-import { begin, bg, p, e, g, op, at, linear as L, rad, glow, ink as b, rand, times, n, shape } from '../paint.mjs'
-import { spray, rain, foam, blue, deep, drop, ripple } from '../sea.mjs'
+import { begin, bg, p, g, op, at, linear as L, glow, ink as b, rand } from '../paint.mjs'
+import { spray, rain, foam, drop, ripple } from '../sea.mjs'
 import { moon } from '../rig.mjs'
 import { fromAbove, printPicture } from '../extra-1.mjs'
-const night='#07132f', dark='#0b2144', sea='#163860', jade='#4d96a5', milk='#fff9ad'
+const night='#07132f', milk='#fff9ad'
 
 // Long crests seen from overhead. The wind breaks the thin side into little spurs.
 function swell(x,y,w,h,angle,crest=0){
@@ -58,7 +58,7 @@ function wash(){
   spray(956,589,47,45,'#66b7b7',23,1.1)+
   p('M377 462L398 436L422 450L402 488L386 483Z M518 613L535 591L549 611L543 637Z M565 645L613 638L633 672L596 664Z M647 648L664 646L672 667L638 662Z',night)+
   p('M377 462L398 436L388 466ZM518 613L535 591L528 612L546 630ZM565 645L613 638L593 648L603 653Z','#31597a')+
-  p('M348 467Q383 490 395 471Q386 483 403 475L426 454Q423 505 373 488Z','#75bebb')+ 
+  p('M348 467Q383 490 395 471Q386 483 403 475L426 454Q423 505 373 488Z','#75bebb')+
   b('#84cdbb',[336,462,0],[381,487,5],[407,489,5],[446,450,0])+spray(596,670,58,20,foam,14,.94)
 }
 function surf(){

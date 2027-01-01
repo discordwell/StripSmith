@@ -1,4 +1,4 @@
-import { p, linear as L, ink as b, g, at } from '../paint.mjs'
+import { p, linear as L, ink as b } from '../paint.mjs'
 import { breaker, blue, spray } from '../sea.mjs'
 import { picture, squall, lashes, shame } from '../extra-3.mjs'
 
