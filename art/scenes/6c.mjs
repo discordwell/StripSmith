@@ -1,7 +1,7 @@
-import { bg, p, l, e, g, at, op, linear as L, rad, glow, ink as b, times, rand, specks } from '../paint.mjs'
+import { p, e, glow, ink as b } from '../paint.mjs'
 import { moon } from '../rig.mjs'
 import { drop } from '../sea.mjs'
-import { panel, stairWell, shove, night, mint, gold, sun } from '../extra-2.mjs'
+import { panel, stairWell, shove, gold, sun } from '../extra-2.mjs'
 
 export default function draw(meta={}){
  return panel(396,450,614,meta,()=>{
