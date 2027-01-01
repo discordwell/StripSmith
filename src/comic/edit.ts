@@ -23,19 +23,22 @@ const loosen = (p: Panel): Panel => ({
   ...p,
   words: p.words.map((w) => {
     if (w.hand || !w.at) return w
-    const { at: _at, ...rest } = w
+    const { at: _at, lines: _lines, ...rest } = w
     return rest
   }),
 })
 
 /** Where the balloons of a panel stand now. Written down before the first change, so that the others stay. */
-export type Pins = Map<string, Spot>
-const pinned = (p: Panel, pins: Pins): Panel => ({ ...p, words: p.words.map((w) => (w.at ? w : { ...w, ...(pins.has(w.id) ? { at: pins.get(w.id)! } : {}) })) })
+export type Pins = Map<string, { at: Spot; lines: number }>
+const pinned = (p: Panel, pins: Pins): Panel => ({ ...p, words: p.words.map((w) => (w.at ? w : { ...w, ...pins.get(w.id) })) })
+/** Other words or another size need other lines. */
+const reflow = ({ lines: _lines, ...w }: Words): Words => w
 
 export const changeWords = (panelId: string, id: string, patch: Partial<Words>, pins: Pins): Change => {
   const change = onPanel(panelId, (p) => {
     const q = pinned(p, pins)
-    return { ...q, words: q.words.map((w) => (w.id === id ? { ...w, ...patch } : w)) }
+    const same = patch.text === undefined && patch.size === undefined
+    return { ...q, words: q.words.map((w) => (w.id === id ? { ...(same ? w : reflow(w)), ...patch } : w)) }
   })
   return (c) => {
     const next = change(c)
@@ -50,7 +53,7 @@ export const changeKind = (panelId: string, id: string, kind: WordsKind, pins: P
     ...p,
     words: pinned(p, pins).words.map((w) => {
       if (w.id !== id) return w
-      const { at, ...rest } = w
+      const { at, ...rest } = reflow(w)
       return { ...rest, kind, ...(w.hand && at ? { at } : {}) }
     }),
   }))
@@ -78,7 +81,7 @@ export const removeWords = (panelId: string, id: string, pins: Pins): Change =>
   onPanel(panelId, (p) => ({ ...pinned(p, pins), words: pinned(p, pins).words.filter((w) => w.id !== id) }))
 
 export const tidyWords = (panelId: string): Change =>
-  onPanel(panelId, (p) => ({ ...p, words: p.words.map(({ at: _at, tip: _tip, hand: _hand, ...rest }) => rest) }))
+  onPanel(panelId, (p) => ({ ...p, words: p.words.map(({ at: _at, tip: _tip, hand: _hand, lines: _lines, ...rest }) => rest) }))
 
 export const changePanel = (id: string, patch: Partial<Pick<Panel, 'scene' | 'shot' | 'people' | 'view' | 'frame'>>): Change => onPanel(id, (p) => ({ ...p, ...patch }))
 
@@ -175,6 +178,8 @@ export const movePage = (id: string, by: number): Change => (c) => {
   return { ...c, pages }
 }
 
+export const addCost = (dollars: number): Change => (c) => ({ ...c, spent: (c.spent ?? 0) + dollars })
+
 export const changePerson = (id: string, patch: Partial<Omit<Person, 'id'>>): Change => (c) => ({ ...c, people: c.people.map((p) => (p.id === id ? { ...p, ...patch } : p)) })
 
 export const addPerson = (person: Person): Change => (c) => ({ ...c, people: [...c.people, person] })
@@ -200,8 +205,11 @@ export const removePerson = (id: string): Change => (c) => ({
   })),
 })
 
-/** Moves the line between two neighbours of a split. `path` leads to the split, `index` is the part before the line. */
-export const moveGutter = (pageId: string, path: number[], index: number, by: number): Change =>
+/**
+ * Moves the line between two neighbours of a split. `path` leads to the split, `index` is the part before the line.
+ * The balloons keep their places in their panels.
+ */
+export const moveGutter = (pageId: string, path: number[], index: number, by: number, pins: Pins): Change =>
   onPage(pageId, (page) => {
     const go = (grid: Grid, rest: number[]): Grid => {
       if (grid === 'panel') return grid
@@ -216,7 +224,7 @@ export const moveGutter = (pageId: string, path: number[], index: number, by: nu
       const shift = Math.max(Math.min(0, least - a), Math.min(Math.max(0, b - least), by * total))
       return wrap(parts.map(([s, g], i): GridPart => [i === index ? s + shift : i === index + 1 ? s - shift : s, g]))
     }
-    return { ...page, grid: go(page.grid, path), panels: page.panels.map(loosen) }
+    return { ...page, grid: go(page.grid, path), panels: page.panels.map((p) => pinned(p, pins)) }
   })
 
 export const fixPage = (page: Page, count: (g: Grid) => number): Page => (count(page.grid) === page.panels.length ? page : { ...page, grid: plainLayout(page.panels.length) })

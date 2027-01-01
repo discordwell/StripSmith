@@ -18,7 +18,7 @@ const openPage = async (page: Page, n: number): Promise<void> => {
   await page.getByRole('button', { name: `Page ${n}`, exact: true }).click()
 }
 const drag = async (page: Page, what: string, dx: number, dy: number): Promise<void> => {
-  const b = (await page.locator(what).boundingBox())!
+  const b = (await page.locator(what).first().boundingBox())!
   const [x, y] = [b.x + b.width / 2, b.y + b.height / 4]
   await page.mouse.move(x, y)
   await page.mouse.down()
@@ -112,10 +112,32 @@ test('what goes wrong at the company is said in words, and nothing is lost', asy
   // An empty account is not asked again and again.
   expect(asked.filter((a) => a.kind === 'picture').length).toBeLessThanOrEqual(7)
   empty = false
-  await page.getByRole('button', { name: 'Try again' }).click()
+  await page.getByRole('button', { name: /^Try again, about \$0\.\d\d$/ }).click()
   await expect(page.getByText('OpenAI will not draw this. Change what one sees, and try again.').first()).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByText('One picture did not arrive.')).toBeVisible()
+  await expect(page.getByText('Page 3, panel 3: OpenAI will not draw this.')).toBeVisible()
   await expect(page.locator('.rail image')).toHaveCount(6)
+})
+
+test('a picture that was paid for survives undo, and Stop lets the ordered ones arrive', async ({ page }) => {
+  const asked = await standIn(page, { slow: 1300 })
+  await page.goto('/')
+  await page.evaluate((k) => sessionStorage.setItem('stripsmith.key', k), OPENAI)
+  await page.reload()
+  await page.getByRole('button', { name: 'New comic' }).click()
+  await page.getByLabel('Your story').fill(STORY)
+  await page.getByRole('button', { name: /^Make the pages/ }).click()
+  await page.getByRole('button', { name: 'Page 2', exact: true }).click()
+  await page.getByRole('button', { name: /^Draw 7 pictures/ }).click()
+  await expect(page.locator('.rail image').first()).toBeVisible({ timeout: 10_000 })
+  await drag(page, '.stage [data-of="words"]', 20, 20)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.locator('.drawbar progress')).toHaveCount(0, { timeout: 10_000 })
+  const arrived = await page.locator('.rail image').count()
+  // Every picture that was ordered is there. Two of them are the people.
+  expect(arrived).toBe(asked.filter((a) => a.kind === 'picture').length - 2)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  expect(await page.locator('.rail image').count()).toBe(arrived)
 })
 
 test('without a key: own pictures, a copy, and the copy opened again', async ({ page }) => {

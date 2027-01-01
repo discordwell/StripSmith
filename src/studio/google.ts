@@ -13,7 +13,7 @@ const refusal = (status: number, error: Bag): Trouble => {
   const said = String(error['message'] ?? '')
   if (status === 401 || code === 'authentication') return new Trouble('key', 'Google does not know this key.')
   if (status === 403) return new Trouble('key', 'Google has blocked this key.')
-  if (status === 402 || code === 'payment_required') return new Trouble('credit', 'The Google account has no credit left.')
+  if (status === 402 || code === 'payment_required') return new Trouble('credit', 'The Google account has no credit left. Add some there, then try again.')
   if (code === 'failed_precondition') return new Trouble('credit', 'Google wants a way to pay first. Set up billing for this key.')
   if (code === 'quota_exceeded') return new Trouble('credit', 'Google gives no more pictures today.')
   if (/^(image_(safety|prohibited_content|recitation|other)|safety|prohibited_content|content_blocked|no_image)$/.test(code)) return new Trouble('refused', 'Google will not draw this. Change what one sees, and try again.')

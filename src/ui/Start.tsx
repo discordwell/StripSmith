@@ -7,7 +7,7 @@ import { SCRIPT_SCHEMA, scriptPrompt } from '../studio/prompts.ts'
 import { readScript } from '../studio/script.ts'
 import { readStory } from '../story/file.ts'
 import { pagesFor, splitStory } from '../story/split.ts'
-import { askForKey, dollars } from './Draw.tsx'
+import { askForKey, dollars, guess } from './Draw.tsx'
 import { Minus, Plus } from './icons.tsx'
 import { Sheet } from './Sheet.tsx'
 
@@ -55,9 +55,10 @@ export function Start(): ReactNode {
       say(e instanceof Error ? e.message : 'This file cannot be read.', true)
     }
   }
-  const finish = async (script: Script): Promise<void> => {
+  const finish = async (script: Script, spent = 0): Promise<void> => {
     if (script.pages.length === 0) throw new Error('No pages came out of this story.')
-    await addComic(buildComic(script, story, look, by), 'edit')
+    const comic = buildComic(script, story, look, by)
+    await addComic(spent > 0 ? { ...comic, spent } : comic, 'edit')
     draft('')
     // With a key the people are drawn next. Without one the first page is what there is to see.
     if (studio && script.people.length > 0) choose({ kind: 'people' })
@@ -75,7 +76,7 @@ export function Start(): ReactNode {
     setBusy(true)
     stop.current = new AbortController()
     try {
-      await finish(readScript(await studio.write(scriptPrompt(story, count), SCRIPT_SCHEMA, stop.current.signal)))
+      await finish(readScript(await studio.write(scriptPrompt(story, count), SCRIPT_SCHEMA, stop.current.signal)), studio.prices.script)
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) say(e instanceof Error ? e.message : 'This did not work.', true)
     } finally {
@@ -159,7 +160,7 @@ export function Start(): ReactNode {
               <button onClick={() => askForKey(true)}>Have the pictures drawn, for a few dollars</button>
             )}
             <p className="tip">
-              {studio ? `${studio.name} turns the story into scenes. Pictures come later, when you ask for them.` : 'Free: you draw in the panels by hand or put in photos.'}
+              {studio ? `${studio.name} turns the story into scenes. The pictures come later, page by page if you like. All of them: about ${dollars(guess(studio, count))}.` : 'Free: you draw in the panels by hand or put in photos.'}
             </p>
           </div>
         )}

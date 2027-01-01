@@ -524,7 +524,8 @@ label.check {
   outline: none;
 }
 .stage [data-of]:focus-visible {
-  outline: 3px solid var(--pencil-deep);
+  outline: 6px solid var(--pencil);
+  outline-offset: 3px;
 }
 .stage [data-of='words'] {
   cursor: grab;

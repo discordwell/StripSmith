@@ -96,7 +96,9 @@ export const change = (f: Change, key?: string): void => {
 /** Changes a comic that may have been closed meanwhile: a picture that was paid for must not get lost. */
 export const changeComic = async (id: string, f: Change): Promise<void> => {
   if (app.comic.id === id) {
-    change(f)
+    // It goes into every step of the history, so that no undo can take it away again.
+    set({ comic: { ...f(app.comic), changed: Date.now() }, past: app.past.map(f), future: app.future.map(f) })
+    await save()
     return
   }
   const stored = (await readAll()).find((c) => c.id === id)

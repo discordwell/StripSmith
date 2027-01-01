@@ -13,6 +13,8 @@ export type Words = {
   who?: string
   /** Middle of the balloon in the panel. Missing = the program places it. */
   at?: Spot
+  /** Into how many lines it is broken. Written down together with the place, so that a moved balloon keeps its shape. */
+  lines?: number
   /** True once a person has moved it. Such a balloon stays where it is when the page or the picture changes. */
   hand?: boolean
   /** Tip of the tail in the panel. Missing = it points at the speaker's mouth. */
@@ -91,6 +93,8 @@ export type Comic = {
   pages: Page[]
   /** The first page is a cover and carries the title. */
   cover: boolean
+  /** Dollars that its script and pictures have cost so far, as far as the price lists tell. */
+  spent?: number
   changed: number
 }
 

@@ -13,13 +13,13 @@ import { addPage } from '../comic/edit.ts'
 
 /** Where every balloon of a panel stands on the page now. */
 export const pinsOf = (at: PanelPlace): Pins =>
-  new Map(at.placed.map((p) => [p.words.id, { x: (p.at.x - at.box.x) / at.box.w, y: (p.at.y - at.box.y) / at.box.h }]))
+  new Map(at.placed.map((p) => [p.words.id, { at: { x: (p.at.x - at.box.x) / at.box.w, y: (p.at.y - at.box.y) / at.box.h }, lines: p.block.lines.length }]))
 
 type Drag =
   | { kind: 'words'; id: string; panel: PanelPlace; from: Pt; at: Pt; pins: Pins }
   | { kind: 'tip'; id: string; panel: PanelPlace; pins: Pins }
   | { kind: 'picture'; panel: PanelPlace; from: Pt; view: { x: number; y: number; zoom: number } }
-  | { kind: 'gutter'; gutter: Gutter; last: Pt }
+  | { kind: 'gutter'; gutter: Gutter; last: Pt; pins: Pins }
 
 const isTyping = (e: KeyboardEvent): boolean => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
 
@@ -64,7 +64,7 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
       if (panel) drag.current = { kind: 'tip', id: chosen.id, panel, pins: pinsOf(panel) }
     } else if (handle?.getAttribute('data-handle') === 'gutter') {
       const g = gutters(page.grid)[Number(handle.getAttribute('data-id'))]
-      if (g) drag.current = { kind: 'gutter', gutter: g, last: at }
+      if (g) drag.current = { kind: 'gutter', gutter: g, last: at, pins: new Map(drawn.panels.flatMap((p) => [...pinsOf(p)])) }
     } else {
       const group = e.target.closest('[data-of]')
       const id = group?.getAttribute('data-id') ?? ''
@@ -140,7 +140,7 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
       case 'gutter': {
         const by = (d.gutter.down ? at.y - d.last.y : at.x - d.last.x) / d.gutter.length
         drag.current = { ...d, last: at }
-        change(moveGutter(page.id, d.gutter.path, d.gutter.index, by), key)
+        change(moveGutter(page.id, d.gutter.path, d.gutter.index, by, d.pins), key)
       }
     }
   }

@@ -10,7 +10,7 @@ import { keepPicture, pictureUrl } from '../store/pictures.ts'
 import { pinsOf } from './Editor.tsx'
 import { useFaces } from './faces.tsx'
 import { Close, GridIcon, KindIcon, Minus, Plus } from './icons.tsx'
-import { DrawButton, JobLine, WishLine } from './Draw.tsx'
+import { dollars, DrawButton, JobLine, WishLine } from './Draw.tsx'
 import { useDrawn, usePictures } from './Sheet.tsx'
 
 const KINDS: { kind: WordsKind; name: string }[] = [
@@ -345,6 +345,7 @@ function PagePart({ comic, page }: { comic: Comic; page: Page }): ReactNode {
           </button>
         </div>
       </section>
+      {comic.spent !== undefined && <p className="tip">This comic has cost about {dollars(comic.spent)} so far.</p>}
     </>
   )
 }

@@ -78,6 +78,8 @@ const shapes = (faces: Faces, w: Words, stage: Stage, shrink: number, crowd: num
   // A few words on a caption stay on one line.
   const short = found.find((s) => caption && s.block.lines.length === 1 && s.block.width < 11 && s.body.a * 2 < box.w * 0.7)
   if (short) return [{ ...short, cost: 0 }]
+  const kept = stage.exact && w.at && w.lines ? found.filter((s) => s.block.lines.length === w.lines) : []
+  if (kept.length > 0) return [{ ...kept[0]!, cost: 0 }]
   const fits = found.filter((s) => s.body.a * 2 <= box.w * 0.97 && s.body.b * 2 <= box.h * 0.92)
   const least = found[0]?.cost ?? 1
   const narrowest = [...found].sort((p, q) => p.body.a - q.body.a).slice(0, 1)
