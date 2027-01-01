@@ -109,8 +109,9 @@ export const paintPanel = (at: PanelPlace, faces: Faces, comic: Comic, { em, exa
   return { under: [{ kind: 'group', of: 'panel', id: panel.id, marks: inside }], over, words: drawWords(at.placed, ink) }
 }
 
-export const drawPage = (comic: Comic, page: Page, faces: Faces, pencil = false): Drawn => {
-  const { ink } = lookOf(comic.look)
+/** `pencil` is for the maker's eyes. `onPaper` leaves the page white, because the paper brings its own colour. */
+export const drawPage = (comic: Comic, page: Page, faces: Faces, { pencil = false, onPaper = false } = {}): Drawn => {
+  const paper = onPaper ? '#ffffff' : lookOf(comic.look).ink.paper
   const quads = panelQuads(page.grid)
   const panels = page.panels.map((panel, i): PanelPlace => {
     const quad = panel.frame === 'bleed' ? toPaperEdge(quads[i]!) : quads[i]!
@@ -123,7 +124,7 @@ export const drawPage = (comic: Comic, page: Page, faces: Faces, pencil = false)
     width: PAGE.w,
     height: PAGE.h,
     marks: [
-      { kind: 'path', path: rect({ x: 0, y: 0, w: PAGE.w, h: PAGE.h }), fill: ink.paper },
+      { kind: 'path', path: rect({ x: 0, y: 0, w: PAGE.w, h: PAGE.h }), fill: paper },
       ...painted.flatMap((p) => p.under),
       ...painted.flatMap((p) => p.over),
       ...painted.flatMap((p) => p.words),

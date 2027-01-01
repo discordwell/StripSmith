@@ -36,7 +36,7 @@ const forPdf = async (picture: Picture, cutOut: boolean): Promise<PdfPicture> =>
 }
 
 export const pdfFile = async (comic: Comic, faces: Faces, kind: 'booklet' | 'pages', paper: Paper): Promise<File> => {
-  const pages = comic.pages.map((p) => drawPage(comic, p, faces))
+  const pages = comic.pages.map((p) => drawPage(comic, p, faces, { onPaper: true }))
   const fronts = new Set(comic.pages.flatMap((p) => p.panels.flatMap((q) => q.front?.id ?? [])))
   const pictures = new Map(await Promise.all(once(pages).map(async (p) => [p.id, await forPdf(p, fronts.has(p.id))] as const)))
   const blob = await toPdf(kind === 'booklet' ? bookletSheets(pages, paper) : plainSheets(pages, paper), pictures, comic.title, comic.by)

@@ -11,7 +11,7 @@ export const usePictures = (): number => useSyncExternalStore(onPictures, pictur
 export const useDrawn = (comic: Comic, page: Page, pencil: boolean): Drawn => {
   const faces = useFaces()
   const { look, capitals } = comic
-  return useMemo(() => drawPage({ ...comic, look, capitals }, page, faces, pencil), [page, look, capitals, faces, pencil])
+  return useMemo(() => drawPage({ ...comic, look, capitals }, page, faces, { pencil }), [page, look, capitals, faces, pencil])
 }
 
 /** What a screen reader says for a page. */

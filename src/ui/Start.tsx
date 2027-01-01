@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { buildComic, type Script } from '../comic/build.ts'
 import { LOOKS } from '../comic/looks.ts'
-import { addComic, choose, say } from '../store/app.ts'
+import { addComic, choose, say, turnTo } from '../store/app.ts'
 import { useStudio } from '../studio/key.ts'
 import { SCRIPT_SCHEMA, scriptPrompt } from '../studio/prompts.ts'
 import { readScript } from '../studio/script.ts'
@@ -51,7 +51,9 @@ export function Start(): ReactNode {
     if (script.pages.length === 0) throw new Error('No pages came out of this story.')
     await addComic(buildComic(script, story, look, by), 'edit')
     draft('')
-    if (script.people.length > 0) choose({ kind: 'people' })
+    // With a key the people are drawn next. Without one the first page is what there is to see.
+    if (studio && script.people.length > 0) choose({ kind: 'people' })
+    else turnTo(1)
   }
   const plain = async (): Promise<void> => {
     try {

@@ -182,7 +182,8 @@ export const place = (faces: Faces, words: Words[], stage: Stage): Placed[] => {
       const head = heads.find((h) => h.who === w.who)
       const next: State[] = []
       for (const s of options) {
-        const inset = w.kind === 'caption' ? -stage.em * 0.1 : w.kind === 'sound' ? 0 : stage.em * 0.3
+        // On a page the points of a shout may break the frame. In the strip they would be cut off.
+        const inset = w.kind === 'caption' ? -stage.em * 0.1 : w.kind === 'sound' ? 0 : w.kind === 'shout' && !stage.exact ? stage.em * 1.25 : stage.em * 0.3
         const fixed = w.at && stage.exact ? pt(box.x + w.at.x * box.w, box.y + w.at.y * box.h) : null
         const xs = fixed ? [fixed.x] : spread(box.x + s.body.a + inset, box.x + box.w - s.body.a - inset, w.kind === 'caption' ? 5 : 11)
         const ys = fixed ? [fixed.y] : spread(box.y + s.body.b + inset, box.y + box.h - s.body.b - inset, 11)

@@ -40,7 +40,7 @@ If a company does not let a web page talk to it, pictures work only with `npm st
 | `sample`, `art` | The sample comic and the drawings in it |
 | `docs/2026` | Papers about the first version, a Python program |
 
-`npm test` runs the tests. `npm run build` also checks the types.
+`npm test` tries the page in a browser, with a stand-in for OpenAI and Google that answers as their documentation says (`npx playwright install chromium` once before). `npm run build` also checks the types.
 
 ## Licences
 

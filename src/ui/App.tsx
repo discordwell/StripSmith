@@ -95,6 +95,9 @@ export function App(): ReactNode {
   const canUndo = useApp((a) => a.past.length > 0)
   const canRedo = useApp((a) => a.future.length > 0)
   const saving = useApp((a) => a.saving)
+  useEffect(() => {
+    scrollTo(0, 0)
+  }, [place])
   return (
     <>
       <header className="top">
