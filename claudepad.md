@@ -7,7 +7,7 @@ Session memory. **Session Summaries** at the top (newest first, keep 20, the 21s
 
 ## Session Summaries
 
-### 2027-01-01 UTC: a new StripSmith
+### 2027-01-01 11:10 UTC: a new StripSmith
 
 The Python program made pages without a single word on them (its lettering step saved the same picture again) and
 used a picture model that is gone. It was replaced by one web page in TypeScript that runs in the browser, without
@@ -15,6 +15,9 @@ any server. Built: page layouts with rhythm, lettering as outlines, balloons tha
 booklet to fold, a strip for the phone, CBZ, a copy to pass on; an editor in which one change moves nothing else;
 OpenAI and Google behind one interface with the person's own key; a free way from story to lettered pages without
 any model; and an 8-page sample, "Moon Overboard", story and vector drawings made for it.
+
+Four people who did not build it used it (phone without a key, laptop with a key, reading and printing, a teacher).
+What they found is fixed; the git log tells it. Not tried: a real key, a real printer, a real phone.
 
 ---
 
@@ -37,3 +40,10 @@ any model; and an 8-page sample, "Moon Overboard", story and vector drawings mad
 - **Models find heads better than mouths.** Asked for the box of each head, gpt-6.2-sol was exact on two sample
   pictures (by hand, 2027-01-01). The mouth is taken to be at 72% of the head's height.
 - **The sample's drawings are code** (`art/`, needs its own `npm install`). `node art/build.mjs 5c` draws one again.
+- **Paid pictures go into every step of the history** (`changeComic` in `store/app.ts`), so that no undo takes them away.
+  Stop only stops ordering; what is ordered still arrives.
+- **Touch inside an svg:** browsers ignore `touch-action` on elements within it. Only `preventDefault` in a non-passive
+  `touchstart` keeps the page from scrolling (`ui/Editor.tsx`). Choose on lifting the finger, or the tap goes on into
+  the settings that open under it.
+- **Safari stores no Blobs in a private window.** Pictures are stored as bytes (`store/pictures.ts`).
+- **`scrollTo` may return a promise.** Never let an effect return it.
