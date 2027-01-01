@@ -69,7 +69,8 @@ function WordsPart({ comic, page, panel, words }: { comic: Comic; page: Page; pa
   const drawn = useDrawn(comic, page, true)
   const faces = useFaces()
   const field = useRef<HTMLTextAreaElement>(null)
-  const pins = pinsOf(drawn.panels.find((p) => p.panel.id === panel.id)!)
+  const at = drawn.panels.find((p) => p.panel.id === panel.id)!
+  const pins = pinsOf(at)
   const set = (patch: Partial<Words>, key?: string): void => change(edit.changeWords(panel.id, words.id, patch, pins), key)
   useEffect(() => {
     // A new, empty balloon waits for its words.
@@ -81,12 +82,18 @@ function WordsPart({ comic, page, panel, words }: { comic: Comic; page: Page; pa
       {words.kind !== 'title' && (
         <div className="kinds" role="group" aria-label="Kind">
           {KINDS.map(({ kind, name }) => (
-            <button key={kind} aria-pressed={words.kind === kind} onClick={() => set({ kind })}>
+            <button key={kind} aria-pressed={words.kind === kind} onClick={() => change(edit.changeKind(panel.id, words.id, kind, pins))}>
               <KindIcon kind={kind} />
               {name}
             </button>
           ))}
         </div>
+      )}
+      {at.crowd > 0.3 && (
+        <p className="tight">
+          It is tight in this panel.
+          <button onClick={() => change(edit.tidyWords(panel.id))}>Make room</button>
+        </p>
       )}
       <label>
         {words.kind === 'title' ? 'Title' : 'Words'}
@@ -305,7 +312,7 @@ function PagePart({ comic, page }: { comic: Comic; page: Page }): ReactNode {
               turnTo(at - 1)
             }}
           >
-            Move forward
+            Move earlier
           </button>
           <button
             disabled={at === comic.pages.length - 1}
@@ -314,7 +321,7 @@ function PagePart({ comic, page }: { comic: Comic; page: Page }): ReactNode {
               turnTo(at + 1)
             }}
           >
-            Move back
+            Move later
           </button>
           <button
             disabled={comic.pages.length === 1}
@@ -419,7 +426,6 @@ export function Inspector({ comic, page, onSwap, swapping }: { comic: Comic; pag
     box.current?.scrollTo(0, 0)
     setOpen(shown.kind !== 'nothing')
   }, [what])
-  const back = (): void => choose(shown.kind === 'words' ? { kind: 'panel', id: shown.panel } : { kind: 'nothing' })
   return (
     <aside className={`inspector ${open ? 'open' : ''}`} ref={box}>
       <header>
@@ -432,7 +438,7 @@ export function Inspector({ comic, page, onSwap, swapping }: { comic: Comic; pag
             <button onClick={() => choose({ kind: 'people' })}>People and look</button>
           </>
         ) : (
-          <button className="square" onClick={back} aria-label="Close">
+          <button className="square" onClick={() => choose({ kind: 'nothing' })} aria-label="Close">
             <Close />
           </button>
         )}

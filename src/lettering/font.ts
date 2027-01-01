@@ -1,7 +1,7 @@
 // The explicit file: the package has no export map, and bundler, tests and plain node would each pick another build.
 import { parse } from 'opentype.js/dist/opentype.mjs'
 import type { Font } from 'opentype.js'
-import type { Cmd, Path } from '../comic/geometry.ts'
+import { mapPath, type Cmd, type Path } from '../comic/geometry.ts'
 
 /** The faces that go on the page. All are under the Open Font License (src/fonts). */
 export type Faces = {
@@ -28,7 +28,8 @@ export const loadFaces = async (read: (file: string) => Promise<ArrayBuffer>): P
 
 export type Voice = 'talk' | 'loud' | 'sound'
 
-type Glyph = { font: Font; index: number; x: number }
+/** `lean`: the stand-in face has no slanted letters of its own, so they are leaned over. */
+type Glyph = { font: Font; index: number; x: number; lean: boolean }
 /** One word, measured. All numbers are in ems. */
 export type Run = { glyphs: Glyph[]; width: number }
 
@@ -46,8 +47,10 @@ const plainBars = (word: string): string =>
 
 export const dress = (text: string, voice: Voice, capitals: boolean): string => {
   const tidy = text.replace(/'/g, '’').replace(/(^|[\s([{—-])"/g, '$1“').replace(/"/g, '”').replace(/\.\.\./g, '…')
-  if (voice === 'sound') return tidy.toLocaleUpperCase()
-  return capitals ? plainBars(tidy.toLocaleUpperCase()) : tidy
+  // Greek drops its accents in capitals, and only the Greek rules know that.
+  const upper = (): string => tidy.toLocaleUpperCase(/\p{Script=Greek}/u.test(tidy) ? 'el' : undefined)
+  if (voice === 'sound') return upper()
+  return capitals ? plainBars(upper()) : tidy
 }
 
 export const measure = (faces: Faces, dressed: string, voice: Voice): Run => {
@@ -60,7 +63,7 @@ export const measure = (faces: Faces, dressed: string, voice: Voice): Run => {
     const index = font.charToGlyphIndex(ch)
     const glyph = font.glyphs.get(index)
     if (last && last.font === font) x += font.getKerningValue(font.glyphs.get(last.index), glyph) / font.unitsPerEm
-    glyphs.push({ font, index, x })
+    glyphs.push({ font, index, x, lean: voice !== 'talk' && font === faces.other })
     x += (glyph.advanceWidth ?? 0) / font.unitsPerEm
     last = { font, index }
   }
@@ -99,10 +102,13 @@ const glyphPath = (font: Font, index: number): Path => {
   return out
 }
 
+const LEAN = 0.2
+const outline = (g: Glyph): Path => (g.lean ? mapPath(glyphPath(g.font, g.index), (x, y) => ({ x: x - y * LEAN, y })) : glyphPath(g.font, g.index))
+
 /** Each glyph of a run as its own outline at size 1. */
 export const glyphOutlines = (run: Run): { path: Path; x: number; width: number }[] =>
   run.glyphs.map((g, i) => ({
-    path: glyphPath(g.font, g.index),
+    path: outline(g),
     x: g.x,
     width: (run.glyphs[i + 1]?.x ?? run.width) - g.x,
   }))
@@ -110,7 +116,7 @@ export const glyphOutlines = (run: Run): { path: Path; x: number; width: number 
 export const runPath = (run: Run, x: number, y: number, em: number): Path => {
   const out: Path = []
   for (const g of run.glyphs) {
-    for (const c of glyphPath(g.font, g.index)) {
+    for (const c of outline(g)) {
       const moved = c.slice(1).map((n, i) => (i % 2 === 0 ? x + (g.x + Number(n)) * em : y + Number(n) * em))
       out.push([c[0], ...moved] as Cmd)
     }

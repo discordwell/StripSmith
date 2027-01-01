@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react'
 import { buildComic, type Script } from '../comic/build.ts'
 import { LOOKS } from '../comic/looks.ts'
 import { addComic, choose, say, turnTo } from '../store/app.ts'
@@ -9,6 +9,7 @@ import { readStory } from '../story/file.ts'
 import { pagesFor, splitStory } from '../story/split.ts'
 import { askForKey, dollars } from './Draw.tsx'
 import { Minus, Plus } from './icons.tsx'
+import { Sheet } from './Sheet.tsx'
 
 const DRAFT = 'stripsmith.draft'
 const draft = (text?: string): string => {
@@ -33,6 +34,13 @@ export function Start(): ReactNode {
   const input = useRef<HTMLInputElement>(null)
   const count = pages ?? pagesFor(story)
   const ready = story.trim().length > 20
+  // Without a model the pages are ready in an instant, so they are shown while the story is still being written.
+  const written = useDeferredValue(story)
+  const preview = useMemo(() => {
+    if (studio || written.trim().length <= 20) return null
+    const script = splitStory(written, count)
+    return script.pages.length === 0 ? null : buildComic(script, written, look, by)
+  }, [studio, written, count, look, by])
 
   const take = (text: string): void => {
     setStory(text)
@@ -62,7 +70,7 @@ export function Start(): ReactNode {
       say(e instanceof Error ? e.message : 'This did not work.', true)
     }
   }
-  const written = async (): Promise<void> => {
+  const byModel = async (): Promise<void> => {
     if (!studio) return askForKey(true)
     setBusy(true)
     stop.current = new AbortController()
@@ -98,15 +106,26 @@ export function Start(): ReactNode {
         <textarea aria-label="Your story" placeholder="Write or paste it here. One or two pages of text make a good comic." value={story} onChange={(e) => take(e.target.value)} disabled={busy} />
       </section>
       <section className="choices">
-        <h2>Look</h2>
-        <div className="looks" role="group" aria-label="Look">
-          {LOOKS.map((l) => (
-            <button key={l.id} aria-pressed={look === l.id} onClick={() => setLook(l.id)}>
-              <img src={`${import.meta.env.BASE_URL}looks/${l.id}.jpg`} alt="" />
-              {l.name}
-            </button>
-          ))}
-        </div>
+        {studio ? (
+          <>
+            <h2>Look</h2>
+            <div className="looks" role="group" aria-label="Look">
+              {LOOKS.map((l) => (
+                <button key={l.id} aria-pressed={look === l.id} onClick={() => setLook(l.id)}>
+                  <img src={`${import.meta.env.BASE_URL}looks/${l.id}.jpg`} alt="" />
+                  {l.name}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <h2>What you get</h2>
+            <div className="preview" aria-label="Your pages">
+              {preview ? preview.pages.map((p) => <Sheet key={p.id} comic={preview} page={p} pencil />) : <p>Your pages appear here while you write.</p>}
+            </div>
+          </>
+        )}
         <div className="steps" role="group" aria-label="Pages">
           <h2>Pages</h2>
           <button className="square" onClick={() => setPages(Math.max(1, count - 1))} aria-label="Fewer pages">
@@ -129,7 +148,7 @@ export function Start(): ReactNode {
           </p>
         ) : (
           <div className="ways">
-            <button className="main" disabled={!ready} onClick={() => void (studio ? written() : plain())}>
+            <button className="main" disabled={!ready} onClick={() => void (studio ? byModel() : plain())}>
               {studio ? `Make the pages, about ${dollars(studio.prices.script)}` : 'Make the pages'}
             </button>
             {studio ? (
@@ -137,9 +156,11 @@ export function Start(): ReactNode {
                 Without {studio.name}, free
               </button>
             ) : (
-              <button onClick={() => askForKey(true)}>I have a key for pictures</button>
+              <button onClick={() => askForKey(true)}>Have the pictures drawn, for a few dollars</button>
             )}
-            <p className="tip">{studio ? `${studio.name} turns the story into scenes. Pictures come later, when you ask for them.` : 'Free. You get pages with sketches and balloons, to fill with pictures.'}</p>
+            <p className="tip">
+              {studio ? `${studio.name} turns the story into scenes. Pictures come later, when you ask for them.` : 'Free: you draw in the panels by hand or put in photos.'}
+            </p>
           </div>
         )}
       </section>

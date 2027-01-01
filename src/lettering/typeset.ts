@@ -7,9 +7,38 @@ export type Block = { lines: Line[]; width: number; height: number; leading: num
 
 const SPACE = 0.27
 
+const VOWEL = /[aeiouyäöüàáâãåæèéêëìíîïòóôõøùúûýąęóαεηιουωάέήίόύώаеёиоуыэюя]/i
+
+/** Cuts a word that has no room in front of a syllable near its middle. */
+const halves = (word: string): [string, string] => {
+  const half = word.length / 2
+  let best = Math.round(half)
+  let least = Infinity
+  for (let i = 3; i <= word.length - 3; i++) {
+    const opens = !VOWEL.test(word[i]!) && VOWEL.test(word[i + 1] ?? '')
+    const d = Math.abs(i - half) + (opens ? 0 : 6)
+    if (/\p{L}/u.test(word[i - 1]!) && /\p{L}/u.test(word[i]!) && d < least) {
+      least = d
+      best = i
+    }
+  }
+  return [`${word.slice(0, best)}-`, word.slice(best)]
+}
+
 /** Splits the text at spaces, keeps the *loud* parts, and measures each word. */
-export const tokens = (faces: Faces, text: string, voice: Voice, capitals: boolean): Token[] => {
+export const tokens = (faces: Faces, text: string, voice: Voice, capitals: boolean, room = Infinity): Token[] => {
   const out: Token[] = []
+  const put = (w: string, v: Voice, spaceAfter: boolean): void => {
+    const run = measure(faces, dress(w, v, capitals), v)
+    if (run.width <= room || w.length < 9) {
+      out.push({ run, spaceAfter })
+      return
+    }
+    const [a, b] = halves(w)
+    // The cut counts as a place where a line may end.
+    put(a, v, true)
+    put(b, v, spaceAfter)
+  }
   text
     .replace(/\s+/g, ' ')
     .trim()
@@ -18,7 +47,7 @@ export const tokens = (faces: Faces, text: string, voice: Voice, capitals: boole
       const v: Voice = voice === 'talk' && i % 2 === 1 ? 'loud' : voice
       const words = part.split(' ')
       words.forEach((w, k) => {
-        if (w !== '') out.push({ run: measure(faces, dress(w, v, capitals), v), spaceAfter: k < words.length - 1 })
+        if (w !== '') put(w, v, k < words.length - 1)
         else if (k === 0 && out.length > 0) out[out.length - 1] = { ...out[out.length - 1]!, spaceAfter: true }
       })
     })

@@ -5,7 +5,7 @@ import type { Faces } from './lettering/font.ts'
 import { toBlob, toCanvas, type Images } from './render/canvas.ts'
 import type { Mark } from './render/marks.ts'
 import { drawPage, type Drawn } from './render/page.ts'
-import { bookletSheets, plainSheets, toPdf, type Paper, type PdfPicture } from './render/pdf.ts'
+import { bookletSheets, plainSheets, stripSheets, toPdf, type Paper, type PdfPicture } from './render/pdf.ts'
 import { drawStrip } from './render/strip.ts'
 import { keepPicture, pictureBlob } from './store/pictures.ts'
 
@@ -35,18 +35,20 @@ const forPdf = async (picture: Picture, cutOut: boolean): Promise<PdfPicture> =>
   return { jpeg, width, height, ...(pixels ? { alpha: Uint8Array.from({ length: width * height }, (_, i) => pixels[i * 4 + 3]!) } : {}) }
 }
 
-export const pdfFile = async (comic: Comic, faces: Faces, kind: 'booklet' | 'pages', paper: Paper): Promise<File> => {
-  const pages = comic.pages.map((p) => drawPage(comic, p, faces, { onPaper: true }))
+/** `pencil`: panels without a picture get their blue sketch, to be drawn over by hand. */
+export const pdfFile = async (comic: Comic, faces: Faces, kind: 'booklet' | 'pages' | 'strip', paper: Paper, pencil: boolean): Promise<File> => {
+  const pages = kind === 'strip' ? drawStrip(comic, faces, pencil) : comic.pages.map((p) => drawPage(comic, p, faces, { onPaper: true, pencil }))
   const fronts = new Set(comic.pages.flatMap((p) => p.panels.flatMap((q) => q.front?.id ?? [])))
   const pictures = new Map(await Promise.all(once(pages).map(async (p) => [p.id, await forPdf(p, fronts.has(p.id))] as const)))
-  const blob = await toPdf(kind === 'booklet' ? bookletSheets(pages, paper) : plainSheets(pages, paper), pictures, comic.title, comic.by)
-  return new File([blob], fileName(comic, kind === 'booklet' ? '-booklet.pdf' : '.pdf'), { type: 'application/pdf' })
+  const sheets = kind === 'booklet' ? bookletSheets(pages, paper) : kind === 'pages' ? plainSheets(pages, paper) : stripSheets(pages, comic.pages.map((p) => p.panels.length))
+  const blob = await toPdf(sheets, pictures, comic.title, comic.by)
+  return new File([blob], fileName(comic, kind === 'pages' ? '.pdf' : `-${kind}.pdf`), { type: 'application/pdf' })
 }
 
 /** Phones refuse canvases above about 16 million points, and chats shrink very long pictures. */
 const TALLEST = 4200
 
-/** The strip as pictures 1080 wide, cut only between panels. */
+/** The strip as pictures 1080 wide, cut only between panels: for sending in a chat. */
 export const stripFiles = async (comic: Comic, faces: Faces): Promise<File[]> => {
   const pieces = drawStrip(comic, faces)
   const parts: Drawn[][] = []
@@ -75,12 +77,6 @@ export const cbzFile = async (comic: Comic, faces: Faces): Promise<File> => {
     all[`${String(i + 1).padStart(3, '0')}.jpg`] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }]
   }
   return new File([zipSync(all) as BlobPart], fileName(comic, '.cbz'), { type: 'application/vnd.comicbook+zip' })
-}
-
-export const zipOf = async (files: File[], name: string): Promise<File> => {
-  const all: Zippable = {}
-  for (const f of files) all[f.name] = [new Uint8Array(await f.arrayBuffer()), { level: 0 }]
-  return new File([zipSync(all) as BlobPart], name, { type: 'application/zip' })
 }
 
 /** The comic with all its pictures, to keep or to open on another device. */

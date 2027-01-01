@@ -44,6 +44,17 @@ export const changeWords = (panelId: string, id: string, patch: Partial<Words>, 
   }
 }
 
+/** Another kind has another shape: a balloon that no person has placed looks for a new place among the others, which stay. */
+export const changeKind = (panelId: string, id: string, kind: WordsKind, pins: Pins): Change =>
+  onPanel(panelId, (p) => ({
+    ...p,
+    words: pinned(p, pins).words.map((w) => {
+      if (w.id !== id) return w
+      const { at, ...rest } = w
+      return { ...rest, kind, ...(w.hand && at ? { at } : {}) }
+    }),
+  }))
+
 /** The tail goes back to the speaker's mouth. */
 export const freeTail = (panelId: string, id: string): Change =>
   onPanel(panelId, (p) => ({

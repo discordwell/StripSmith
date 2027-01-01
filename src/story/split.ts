@@ -8,9 +8,9 @@ import type { Size } from '../comic/grid.ts'
 
 type Kind = 'speech' | 'thought' | 'shout' | 'whisper'
 /** `seen` is how somebody says it ("rubbing her eyes"): not worth a caption, but worth a place in the drawing. */
-type Beat = { kind: 'told' | 'seen'; text: string } | Said
+type Beat = { kind: 'told' | 'seen' | 'sound'; text: string } | Said
 type Said = { kind: Kind; text: string; who: string }
-const isSaid = (b: Beat): b is Said => b.kind !== 'told' && b.kind !== 'seen'
+const isSaid = (b: Beat): b is Said => b.kind !== 'told' && b.kind !== 'seen' && b.kind !== 'sound'
 type ScriptPanel = Script['pages'][number]['panels'][number]
 
 const QUOTES = /[“„]([^“”„]+)[“”]|"([^"]+)"|«\s*([^»]+?)\s*»|»\s*([^«]+?)\s*«|‘([^‘]+?)’(?!\p{L})|(?<![\p{L}\p{N}])'([^\n]+?)'(?!\p{L})/gu
@@ -47,13 +47,18 @@ const isHeading = (p: string): boolean => words(p) <= 9 && !/[.!?…,:;"”“»
 /** A narrated bit that only says who speaks ("said Pip.") is not worth a caption. */
 const isTag = (s: string): boolean => words(s) <= 5 && new RegExp(String.raw`\b(${ANY_VERB})\b`, 'iu').test(s)
 
+/** "Pff." One word that stands alone is a sound. */
+const isNoise = (s: string): boolean => /^\p{L}{2,9}[.!…]*$/u.test(s)
+/** "clack clack clack", "bonk, bonk, bonk" */
+const REPEATED = /(?<!\p{L})(\p{L}{3,9})(?:[\s,!]+\1(?!\p{L})){1,}/iu
+
 /** Splits after full stops, and puts very short sentences together again. */
 const sentences = (s: string): string[] => {
   const parts = tidy(s).match(/[^.!?…]+(?:[.!?…]+[”"’)]*|$)/gu)?.map(tidy).filter((p) => p !== '') ?? []
   const out: string[] = []
   for (const p of parts) {
     const last = out[out.length - 1]
-    if (last !== undefined && words(last) + words(p) <= 16) out[out.length - 1] = `${last} ${p}`
+    if (last !== undefined && words(last) + words(p) <= 16 && !isNoise(p) && !isNoise(last)) out[out.length - 1] = `${last} ${p}`
     else out.push(p)
   }
   return out
@@ -83,12 +88,19 @@ const beatsOf = (paragraph: string, known: string[], talkers: string[]): Beat[] 
     let rest = tag ? s.slice(tag[0].length) : s
     if (tag && !/(and|und|et|y)\s+$/i.test(tag[0])) {
       const [how, ...after] = rest.split(/(?<=[.!?…])\s+/)
-      if (/\p{L}/u.test(how ?? '')) beats.push({ kind: 'seen', text: tidy(how!) })
+      // "asked him one Monday" is nothing to look at; "rubbing her eyes" is.
+      if (/\p{L}/u.test(how ?? '') && !/^(him|her|them|me|us|to|ihn|ihm|ihr|sie)\b/i.test(how!)) beats.push({ kind: 'seen', text: tidy(how!) })
       rest = after.join(' ')
     }
     for (const t of sentences(rest.replace(/^[\s,.;:!?-]+/, ''))) {
       if (!/\p{L}/u.test(t)) continue
+      if (isNoise(t)) {
+        beats.push({ kind: 'sound', text: t.replace(/[.]$/, '') })
+        continue
+      }
       beats.push({ kind: 'told', text: upper(t.replace(/[,:;]$/, '.')) })
+      const noise = REPEATED.exec(t)
+      if (noise) for (let n = 0; n < Math.min(3, words(noise[0])); n++) beats.push({ kind: 'sound', text: noise[1]! })
       // Whoever a sentence begins with is the one meant by the next "he" or "she".
       const actor = known.find((n) => mentions(t, n) === 0)
       if (actor) say(actor)
@@ -140,7 +152,8 @@ const namesIn = (paragraphs: string[]): string[] => {
   return [...titled, ...often.filter((w) => !titled.some((t) => t.includes(w)))]
 }
 
-const LONGEST = 4
+/** Balloons, captions and sounds in one panel at most. */
+const MOST_WORDS = 6
 
 export const splitStory = (story: string, wanted: number): Script => {
   const paragraphs = story
@@ -168,7 +181,11 @@ export const splitStory = (story: string, wanted: number): Script => {
         if (open) open.scene = tidy(`${open.scene} ${b.text}`)
         continue
       }
-      const talk = open ? open.words.filter((w) => w.kind !== 'caption').length : 0
+      if (b.kind === 'sound' && open) {
+        open.words.push({ kind: 'sound', who: '', text: b.text })
+        continue
+      }
+      const talk = open ? open.words.filter((w) => w.kind !== 'caption' && w.kind !== 'sound').length : 0
       const full: boolean = !open || (b.kind === 'told' ? open.words.length > (afterHeading && open === panels[panels.length - 1] && open.words.length === 1 ? 1 : 0) : talk >= 2 || (talk === 1 && words(b.text) + words(open.words[open.words.length - 1]!.text) > 24))
       if (full || !open) {
         open = { scene: '', shot: 'middle', size: 'normal', people: [], words: [] }
@@ -176,7 +193,7 @@ export const splitStory = (story: string, wanted: number): Script => {
         open = panels[panels.length - 1]!
         fresh = false
       }
-      open.words.push(isSaid(b) ? b : { kind: 'caption', who: '', text: b.text })
+      open.words.push(isSaid(b) ? b : { kind: b.kind === 'sound' ? 'sound' : 'caption', who: '', text: b.text })
     }
   }
 
@@ -187,7 +204,7 @@ export const splitStory = (story: string, wanted: number): Script => {
     const told = p.words.filter((w) => w.kind === 'caption').map((w) => w.text).join(' ')
     const here = [...new Set([...p.words.map((w) => upper(w.who)).filter((w) => w !== ''), ...seen(told)])]
     p.people = here
-    const talk = p.words.filter((w) => w.kind !== 'caption')
+    const talk = p.words.filter((w) => w.kind !== 'caption' && w.kind !== 'sound')
     // Two who talk to each other are both seen, and the first speaker stands on the left.
     if (talk.length > 0 && here.length === 1 && i % 3 !== 2) p.people = [...here, ...last.filter((n) => !here.includes(n)).slice(0, 1)]
     if (here.length > 0) last = here
@@ -211,7 +228,7 @@ export const splitStory = (story: string, wanted: number): Script => {
       lively: false,
       panels: mine.map(({ fresh: _fresh, ...p }): ScriptPanel => {
         const size: Size = p.size === 'big' && ++big > 1 ? 'normal' : p.size
-        return { ...p, size, words: p.words.slice(0, LONGEST) }
+        return { ...p, size, words: p.words.slice(0, MOST_WORDS) }
       }),
     })
     at += take

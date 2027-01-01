@@ -3,7 +3,7 @@ import { MARGIN, PAGE, panelQuads, toPaperEdge } from '../comic/grid.ts'
 import { lookOf } from '../comic/looks.ts'
 import type { Comic, Page, Panel, Picture, View } from '../comic/types.ts'
 import type { Faces } from '../lettering/font.ts'
-import { place, type Head, type Placed } from '../lettering/place.ts'
+import { crowding, place, type Head, type Placed } from '../lettering/place.ts'
 import type { Mark } from './marks.ts'
 import { noteMarks } from './words.ts'
 import { drawWords } from './words.ts'
@@ -25,6 +25,8 @@ export type PanelPlace = {
   pictureBox: Box | null
   heads: Head[]
   placed: Placed[]
+  /** How badly the lettering fits, see crowding(). */
+  crowd: number
 }
 
 export type Drawn = { width: number; height: number; marks: Mark[]; panels: PanelPlace[] }
@@ -104,7 +106,9 @@ export const paintPanel = (at: PanelPlace, faces: Faces, comic: Comic, { em, exa
   }
   const line = panel.picture || !pencil ? ink.line : PENCIL
   if ((panel.frame ?? 'line') === 'line' || (!panel.picture && pencil)) inside.push({ kind: 'path', path, stroke: line, width: em * 0.15 })
-  at.placed = place(faces, panel.words, { box: exact ? upright(quad, safe) : safe, heads: at.heads, em, capitals: comic.capitals, exact })
+  const stage = { box: exact ? upright(quad, safe) : safe, heads: at.heads, em, capitals: comic.capitals, exact }
+  at.placed = place(faces, panel.words, stage)
+  at.crowd = crowding(at.placed, stage)
   const over: Mark[] = panel.front && at.pictureBox ? [{ kind: 'picture', picture: panel.front, box: at.pictureBox, clip: null }] : []
   return { under: [{ kind: 'group', of: 'panel', id: panel.id, marks: inside }], over, words: drawWords(at.placed, ink) }
 }
@@ -117,7 +121,7 @@ export const drawPage = (comic: Comic, page: Page, faces: Faces, { pencil = fals
     const quad = panel.frame === 'bleed' ? toPaperEdge(quads[i]!) : quads[i]!
     const box = bounds(quad)
     const at = panel.picture ? pictureBox(panel.picture, box, panel.view) : null
-    return { panel, quad, box, pictureBox: at, heads: headsOf(panel, box, at), placed: [] }
+    return { panel, quad, box, pictureBox: at, heads: headsOf(panel, box, at), placed: [], crowd: 0 }
   })
   const painted = panels.map((p) => paintPanel(p, faces, comic, { em: PAGE_EM, exact: true, pencil }, SAFE))
   return {

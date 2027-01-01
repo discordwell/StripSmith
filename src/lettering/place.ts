@@ -42,9 +42,11 @@ type Shape = { block: Block; body: Body; em: number; cost: number }
 const shapes = (faces: Faces, w: Words, stage: Stage, shrink: number, crowd: number): Shape[] => {
   const { box } = stage
   const voice = voiceOf(w.kind)
-  const ts = tokens(faces, w.text, voice, stage.capitals)
+  const big = w.kind === 'sound' || w.kind === 'title'
+  const em = stage.em * SIZE[w.kind] * (w.size ?? 1) * shrink
+  const ts = tokens(faces, w.text, voice, stage.capitals, big ? Infinity : (box.w * 0.94) / em - 1.6)
   if (ts.length === 0) return []
-  if (w.kind === 'sound' || w.kind === 'title') {
+  if (big) {
     const [wide, high] = w.kind === 'title' ? [0.9, 0.36] : [0.52, 0.3]
     const options = blocks(ts, false, 0.86, w.kind === 'title' ? 3 : 2).map((block): Shape => {
       const title = w.kind === 'title'
@@ -54,7 +56,6 @@ const shapes = (faces: Faces, w: Words, stage: Stage, shrink: number, crowd: num
     })
     return options.sort((p, q) => p.cost - q.cost).slice(0, 1)
   }
-  const em = stage.em * SIZE[w.kind] * (w.size ?? 1) * shrink
   const caption = w.kind === 'caption'
   const leading = stage.capitals ? 1.02 : 1.14
   const found = blocks(ts, !caption, leading)
@@ -68,16 +69,24 @@ const shapes = (faces: Faces, w: Words, stage: Stage, shrink: number, crowd: num
       const ratio = body.a / body.b
       const wanted = caption ? 3.4 : 1.7
       const worst = Math.max(...block.lines.map((l) => block.width - l.width)) / block.width
-      const cost = body.a * body.b * (1 + 0.5 * Math.abs(Math.log(ratio / wanted))) * (caption ? 1 + 0.35 * worst : 1)
+      // A tiny word alone on a line looks like a mistake.
+      const lonely = block.lines.length > 2 ? block.lines.filter((l) => l.width < 2.4).length : 0
+      const cost = body.a * body.b * (1 + 0.5 * Math.abs(Math.log(ratio / wanted)) + 0.22 * lonely) * (caption ? 1 + 0.35 * worst : 1)
       return { block, em, body: { a: body.a * em, b: body.b * em }, cost }
     })
     .sort((p, q) => p.cost - q.cost)
+  // A few words on a caption stay on one line.
+  const short = found.find((s) => caption && s.block.lines.length === 1 && s.block.width < 11 && s.body.a * 2 < box.w * 0.7)
+  if (short) return [{ ...short, cost: 0 }]
   const fits = found.filter((s) => s.body.a * 2 <= box.w * 0.97 && s.body.b * 2 <= box.h * 0.92)
   const least = found[0]?.cost ?? 1
-  return (fits.length > 0 ? fits : found.slice(-1)).slice(0, 4).map((s) => ({ ...s, cost: s.cost / least - 1 }))
+  const narrowest = [...found].sort((p, q) => p.body.a - q.body.a).slice(0, 1)
+  return (fits.length > 0 ? fits : narrowest).slice(0, 4).map((s) => ({ ...s, cost: s.cost / least - 1 }))
 }
 
 const boxAt = (at: Pt, b: Body): Box => ({ x: at.x - b.a, y: at.y - b.b, w: b.a * 2, h: b.b * 2 })
+/** The points of a shout reach further than its body. */
+const hull = (w: Words, at: Pt, b: Body, em: number): Box => grow(boxAt(at, b), w.kind === 'shout' ? em * 0.75 : 0)
 
 /** The tail points at the mouth, stops just outside the head, and never grows into a pole. */
 const tipFor = (at: Pt, body: Body, head: Head, em: number): Pt => {
@@ -101,13 +110,18 @@ const outsideTip = (at: Pt, body: Body, box: Box): Pt => {
 
 type State = { placed: Placed[]; cost: number }
 
-const costOf = (w: Words, s: Shape, at: Pt, head: Head | undefined, state: State, stage: Stage, place: number, count: number): number => {
+const costOf = (w: Words, s: Shape, at: Pt, head: Head | undefined, state: State, stage: Stage, place: number, count: number, standing: Box[]): number => {
   const { box, heads, em } = stage
-  const mine = boxAt(at, s.body)
+  let cost0 = 0
+  const mine = hull(w, at, s.body, s.em)
   const area = mine.w * mine.h
+  for (const b of standing) {
+    const hit = overlap(mine, b)
+    if (hit > 0) cost0 += 30 + (60 * hit) / Math.min(area, b.w * b.h)
+  }
   const [fx, fy] = [(at.x - box.x) / box.w, (at.y - box.y) / box.h]
   // What sticks out of the panel counts for a balloon that a person has placed: of two shapes the one that fits is taken.
-  let cost = s.cost * 1.2 + (isBalloon(w.kind) && w.kind !== 'shout' ? 25 * (1 - overlap(mine, box) / area) : 0)
+  let cost = cost0 + s.cost * 1.2 + (isBalloon(w.kind) && w.kind !== 'shout' ? 25 * (1 - overlap(mine, box) / area) : 0)
 
   for (const h of heads) {
     const face: Box = { x: h.mouth.x - h.r, y: h.mouth.y - h.r * 1.5, w: h.r * 2, h: h.r * 2.1 }
@@ -117,7 +131,7 @@ const costOf = (w: Words, s: Shape, at: Pt, head: Head | undefined, state: State
   }
 
   state.placed.forEach((p, i) => {
-    const theirs = boxAt(p.at, p.body)
+    const theirs = hull(p.words, p.at, p.body, p.em)
     const pair = i === state.placed.length - 1 && w.who !== undefined && p.words.who === w.who && p.words.kind === w.kind
     const hit = overlap(grow(mine, pair ? -em * 0.35 : em * 0.2), theirs)
     if (hit > 0) cost += 30 + (60 * hit) / Math.min(area, theirs.w * theirs.h)
@@ -128,6 +142,9 @@ const costOf = (w: Words, s: Shape, at: Pt, head: Head | undefined, state: State
     const ok = below >= 0 || (right > 0 && mine.y >= theirs.y - theirs.h * 0.15)
     if (!ok) cost += 45
     else if (right < 0 && below < theirs.h * 0.3) cost += 6
+    // Right under the balloon before last, closer than the last one: then it would be read second.
+    const last = state.placed[state.placed.length - 1]!
+    if (i === state.placed.length - 2 && !pair && below < em * 2.5 && Math.abs(right) < (mine.w + theirs.w) * 0.35 && last.at.x > p.at.x) cost += 7
     if (pair) cost += (distance(at, p.at) / (theirs.h + mine.h)) * 1.6
     if (p.tip && overlap(mine, { x: Math.min(p.tip.x, p.at.x), y: p.at.y, w: Math.abs(p.tip.x - p.at.x) + 1, h: Math.max(1, p.tip.y - p.at.y) }) > 0) cost += 5
   })
@@ -190,17 +207,26 @@ export const place = (faces: Faces, words: Words[], stage: Stage): Placed[] => {
       const options = shapes(faces, w, stage, shrink, 1 / Math.sqrt(Math.max(1, (order.length - spoken) * 0.8)))
       const head = heads.find((h) => h.who === w.who)
       const next: State[] = []
+      const standing = !stage.exact || w.at ? [] : order.slice(k + 1).flatMap((o) => {
+        const s = o.at ? shapes(faces, o, stage, shrink, 1)[0] : undefined
+        return s ? [hull(o, pt(box.x + o.at!.x * box.w, box.y + o.at!.y * box.h), s.body, s.em)] : []
+      })
       for (const s of options) {
         // On a page the points of a shout may break the frame. In the strip they would be cut off.
         const inset = w.kind === 'caption' ? -stage.em * 0.1 : w.kind === 'sound' ? (stage.exact ? 0 : s.em * 0.3) : w.kind === 'shout' && !stage.exact ? stage.em * 1.25 : stage.em * 0.3
-        const fixed = w.at && stage.exact ? pt(box.x + w.at.x * box.w, box.y + w.at.y * box.h) : null
+        const put = w.at && stage.exact ? pt(box.x + w.at.x * box.w, box.y + w.at.y * box.h) : null
+        // A balloon that has only grown stays in its panel. One that a person has put over the frame stays there.
+        const fixed =
+          put && !w.hand && isBalloon(w.kind)
+            ? pt(clamp(put.x, box.x + s.body.a - stage.em, box.x + box.w - s.body.a + stage.em), clamp(put.y, box.y + s.body.b - stage.em, box.y + box.h - s.body.b + stage.em))
+            : put
         const xs = fixed ? [fixed.x] : spread(box.x + s.body.a + inset, box.x + box.w - s.body.a - inset, w.kind === 'caption' ? 5 : 11)
         const ys = fixed ? [fixed.y] : spread(box.y + s.body.b + inset, box.y + box.h - s.body.b - inset, 11)
         for (const state of states) {
           for (const x of xs) {
             for (const y of ys) {
               const at = pt(x, y)
-              const cost = state.cost + costOf(w, s, at, head, state, stage, k, w.kind === 'sound' ? order.length : inOrder)
+              const cost = state.cost + costOf(w, s, at, head, state, stage, k, w.kind === 'sound' ? order.length : inOrder, standing)
               if (next.length >= BEAM * 8 && cost > next[next.length - 1]!.cost) continue
               const before = state.placed[state.placed.length - 1]
               const joins = before && isBalloon(w.kind) && w.who !== undefined && before.words.who === w.who && before.words.kind === w.kind && distance(before.at, at) < (before.body.b + s.body.b) * 1.9 + s.body.a * 0.3

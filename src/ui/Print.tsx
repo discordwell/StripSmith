@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { cbzFile, copyFile, openCopy, pdfFile, save, stripFiles, zipOf } from '../output.ts'
+import { cbzFile, copyFile, openCopy, pdfFile, save, stripFiles } from '../output.ts'
 import type { Paper } from '../render/pdf.ts'
 import { addComic, say, useApp } from '../store/app.ts'
 import { useFaces } from './faces.tsx'
@@ -16,6 +16,7 @@ export function Print(): ReactNode {
   const faces = useFaces()
   const [paper, setPaper] = useState<Paper>(usual)
   const [busy, setBusy] = useState('')
+  const [sketch, setSketch] = useState(true)
   const input = useRef<HTMLInputElement>(null)
   const bare = comic.pages.flatMap((p) => p.panels).filter((p) => !p.picture).length
   const sheets = Math.max(1, Math.ceil(comic.pages.length / 4))
@@ -42,16 +43,16 @@ export function Print(): ReactNode {
     <main className="print">
       <section className="booklet">
         <div className="folded" aria-hidden="true">
-          {back && <Sheet comic={comic} page={back} className="sheet back" />}
-          <Sheet comic={comic} page={comic.pages[0]!} className="sheet front" />
+          {back && <Sheet comic={comic} page={back} className="sheet back" pencil={sketch} />}
+          <Sheet comic={comic} page={comic.pages[0]!} className="sheet front" pencil={sketch} />
         </div>
         <div>
           <h1>A booklet to hold</h1>
           <ol>
             <li>
-              Print {sheets === 1 ? 'one sheet' : `${sheets} sheets`} on both sides. Turn on the <b>short edge</b>.
+              Print {sheets === 1 ? 'one sheet' : `${sheets} sheets`} on both sides. In the printer window choose <b>flip on short edge</b>.
             </li>
-            <li>Fold the stack in the middle.</li>
+            <li>Fold the stack in the middle. Only then are the pages in order.</li>
             <li>Staple the fold.</li>
           </ol>
           <div className="pick" role="group" aria-label="Paper">
@@ -61,24 +62,36 @@ export function Print(): ReactNode {
               </button>
             ))}
           </div>
-          <div className="buttons">{button('booklet', 'Save the booklet', async () => save(await pdfFile(comic, faces, 'booklet', paper)), true)}</div>
-          {bare > 0 && <p className="tip">{bare === 1 ? 'One panel has' : `${bare} panels have`} no picture yet. Print {bare === 1 ? 'it' : 'them'} white and draw in {bare === 1 ? 'it' : 'them'} by hand.</p>}
+          {comic.pages.length % 4 !== 0 && (
+            <p className="tip">
+              {comic.pages.length} pages: {sheets * 4 - comic.pages.length} stay white. {sheets * 4} would fill the {sheets === 1 ? 'sheet' : 'sheets'}.
+            </p>
+          )}
+          {bare > 0 && (
+            <div className="pick" role="group" aria-label="Panels without a picture">
+              <button aria-pressed={sketch} onClick={() => setSketch(true)}>
+                Empty panels with a blue sketch
+              </button>
+              <button aria-pressed={!sketch} onClick={() => setSketch(false)}>
+                White
+              </button>
+            </div>
+          )}
+          <div className="buttons">{button('booklet', 'Save the booklet', async () => save(await pdfFile(comic, faces, 'booklet', paper, sketch)), true)}</div>
+          {bare > 0 && <p className="tip">{bare === 1 ? 'One panel has' : `${bare} panels have`} no picture yet. Draw over the blue lines by hand.</p>}
         </div>
       </section>
       <section>
         <h2>Large pages</h2>
         <p>One page on each sheet.</p>
-        {button('pages', 'Save the pages', async () => save(await pdfFile(comic, faces, 'pages', paper)))}
+        {button('pages', 'Save the pages', async () => save(await pdfFile(comic, faces, 'pages', paper, sketch)))}
       </section>
       <section>
         <h2>For the phone</h2>
         <p>A strip to scroll, with large letters.</p>
         <div className="buttons">
           {canShare && button('share', 'Send the strip', async () => navigator.share({ files: await stripFiles(comic, faces), title: comic.title }))}
-          {button('strip', 'Save the strip', async () => {
-            const files = await stripFiles(comic, faces)
-            save(files.length === 1 ? files[0]! : await zipOf(files, files[0]!.name.replace(/-01\.jpg$/, '-strip.zip')))
-          })}
+          {button('strip', 'Save the strip', async () => save(await pdfFile(comic, faces, 'strip', paper, false)))}
         </div>
       </section>
       <section>

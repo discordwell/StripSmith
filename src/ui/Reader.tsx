@@ -33,7 +33,7 @@ const Intro = (): ReactNode => (
 const Strip = (): ReactNode => {
   const comic = useApp((a) => a.comic)
   const faces = useFaces()
-  const pieces = useMemo(() => drawStrip(comic, faces), [comic, faces])
+  const pieces = useMemo(() => drawStrip(comic, faces, true), [comic, faces])
   const labels = useMemo(() => comic.pages.flatMap((p) => p.panels.map((q) => spoken(comic, { ...p, panels: [q] }).replace('Panel 1. ', ''))), [comic])
   return (
     <div className="strip">
@@ -77,7 +77,7 @@ const Spread = (): ReactNode => {
       <div className="half empty">{at === 0 && comic.id === SAMPLE_ID && <Intro />}</div>
     ) : (
       <button className="half leaf" onClick={() => turn(by)} aria-label={`Page ${n + 1}. ${by > 0 ? 'Turn over' : 'Turn back'}`}>
-        <Sheet comic={comic} page={comic.pages[n]!} />
+        <Sheet comic={comic} page={comic.pages[n]!} pencil />
       </button>
     )
   const shown = [left, right].filter((n) => n !== null).map((n) => n + 1)
@@ -107,7 +107,7 @@ const Column = (): ReactNode => {
   return (
     <div className="column">
       {comic.pages.map((p) => (
-        <Sheet key={p.id} comic={comic} page={p} />
+        <Sheet key={p.id} comic={comic} page={p} pencil />
       ))}
     </div>
   )

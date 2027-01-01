@@ -116,7 +116,7 @@ export const toPdf = async (sheets: Sheet[], pictures: Map<string, PdfPicture>, 
       .map(({ drawn, x, y, scale }) => {
         const body = ops(drawn.marks, names)
         // Page units run down from the top left, PDF units up from the bottom left.
-        return `q\n${n(scale)} 0 0 ${n(-scale)} ${n(x)} ${n(s.height - y)} cm\n0 0 ${n(drawn.width)} ${n(drawn.height)} re\nW n\n1 J 1 j\n${body}\nQ`
+        return `q\n${n(scale)} 0 0 ${n(-scale)} ${n(x)} ${n(s.height - y)} cm\n0 0 ${n(drawn.width)} ${n(drawn.height + 3)} re\nW n\n1 J 1 j\n${body}\nQ`
       })
       .join('\n')
     const c = next++
@@ -137,12 +137,28 @@ export const toPdf = async (sheets: Sheet[], pictures: Map<string, PdfPicture>, 
 
 export type Paper = 'a4' | 'letter'
 const SHEET: Record<Paper, { w: number; h: number }> = { a4: { w: 595.28, h: 841.89 }, letter: { w: 612, h: 792 } }
-/** Most home printers leave out about 4 mm at each edge. */
-const EDGE = 12.5
+/** Most home printers leave out 4 to 5 mm at each edge. */
+const EDGE = 15
 
 const into = (d: Drawn, x: number, w: number, h: number): Sheet['pages'][number] => {
   const scale = Math.min((w - 2 * EDGE) / d.width, (h - 2 * EDGE) / d.height)
   return { drawn: d, scale, x: x + (w - d.width * scale) / 2, y: (h - d.height * scale) / 2 }
+}
+
+/** The strip for a phone: pages as wide as a screen and as long as they have to be. `counts` = pieces on each comic page. */
+export const stripSheets = (pieces: Drawn[], counts: number[]): Sheet[] => {
+  const scale = 0.39
+  let at = 0
+  return counts.map((count) => {
+    const mine = pieces.slice(at, (at += count))
+    let y = 0
+    const pages = mine.map((drawn) => {
+      const placed = { drawn, x: 0, y, scale }
+      y += drawn.height * scale
+      return placed
+    })
+    return { width: mine[0]!.width * scale, height: y, pages }
+  })
 }
 
 /** One comic page on each sheet. */

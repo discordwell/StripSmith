@@ -52,7 +52,7 @@ export const LOOKS: Look[] = [
     name: 'Pencil and wash',
     prompt:
       'Picture-book drawing. Soft pencil line, loose transparent watercolour washes on rough paper, gentle warm light, white of the paper left open at the edges.',
-    ink: { ...INK, line: '#2b2622', caption: '#f6ecd6', sounds: ['#e0693e', '#3c7a89', '#f0b93a'], title: '#f0b93a' },
+    ink: { ...INK, line: '#2b2622', caption: '#f6ecd6', sounds: ['#f2835a', '#7cc8d6', '#f0b93a'], title: '#f0b93a' },
   },
   {
     id: 'mono',

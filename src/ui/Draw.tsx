@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Comic, Panel, Person } from '../comic/types.ts'
-import { choose, useApp } from '../store/app.ts'
+import { choose, go, useApp } from '../store/app.ts'
 import { forgetKey, keepKey, studioFor, useStudio } from '../studio/key.ts'
 import { changePrompt } from '../studio/prompts.ts'
 import { forgetTrouble, order, panelPrice, stopDrawing, useQueue } from '../studio/queue.ts'
@@ -132,7 +132,7 @@ export function DrawBar(): ReactNode {
   return (
     <div className="drawbar">
       {!studio ? (
-        <span>{many(missing.length, 'One panel has', 'panels have')} no picture yet. Click one to put in your own, or have them drawn.</span>
+        <span>{many(missing.length, 'One panel has', 'panels have')} no picture yet. Touch one to put in a photo or a drawing.</span>
       ) : people.length > 0 && drawn === 0 ? (
         <>
           <span>{people.some((p) => p.looks.trim() === '') ? 'First say how the people look.' : 'First the people: how they look here is how they look everywhere.'}</span>
@@ -144,9 +144,12 @@ export function DrawBar(): ReactNode {
       {studio ? (
         <DrawButton panels={missing} main />
       ) : (
-        <button className="main" onClick={() => askForKey(true)}>
-          Have them drawn
-        </button>
+        <span className="buttons">
+          <button className="main" onClick={() => go('print')}>
+            Print and draw by hand
+          </button>
+          <button onClick={() => askForKey(true)}>Have them drawn</button>
+        </span>
       )}
     </div>
   )

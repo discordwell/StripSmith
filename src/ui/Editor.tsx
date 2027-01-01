@@ -4,7 +4,7 @@ import { clamp, distance, pt, type Pt } from '../comic/geometry.ts'
 import { gutters, type Gutter } from '../comic/grid.ts'
 import type { Comic, Page } from '../comic/types.ts'
 import { PENCIL, type Drawn, type PanelPlace } from '../render/page.ts'
-import { change, choose, getApp, redo, say, turnTo, undo, useApp } from '../store/app.ts'
+import { change, choose, getApp, redo, say, turnTo, undo, useApp, type Chosen } from '../store/app.ts'
 import { Arrow, Plus } from './icons.tsx'
 import { Inspector } from './Inspector.tsx'
 import { Marks } from './Marks.tsx'
@@ -31,6 +31,7 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<Drag | null>(null)
   const moved = useRef(false)
+  const tapped = useRef<Chosen | null>(null)
   const gesture = useRef(0)
   const blue = useRef<SVGGElement>(null)
 
@@ -42,7 +43,9 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
     const [top, bottom] = [70, innerHeight * 0.48]
     if (box.top >= top && box.bottom <= bottom) return
     const off = box.height > bottom - top ? box.top - top : box.top < top ? box.top - top : box.bottom - bottom
-    scrollBy({ top: off, behavior: 'smooth' })
+    // One frame later the settings are open and the page has its room to scroll.
+    const frame = requestAnimationFrame(() => scrollBy({ top: off, behavior: 'smooth' }))
+    return () => cancelAnimationFrame(frame)
   }, [chosen])
 
   const spot = (e: PointerEvent): Pt => {
@@ -55,6 +58,7 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
     if (e.button !== 0 || !(e.target instanceof Element)) return
     const at = spot(e)
     moved.current = false
+    tapped.current = null
     gesture.current++
     const handle = e.target.closest('[data-handle]')
     if (handle?.getAttribute('data-handle') === 'tip' && chosen.kind === 'words') {
@@ -76,10 +80,10 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
         const panel = drawn.panels.find((p) => p.panel.words.some((w) => w.id === id))
         const placed = panel?.placed.find((p) => p.words.id === id)
         if (panel && placed) {
-          const chosenBefore = chosen.kind === 'words' && chosen.id === id
-          choose({ kind: 'words', id, panel: panel.panel.id })
-          // A finger first chooses and then moves, so that one can scroll with the finger on the page.
-          if (e.pointerType !== 'touch' || chosenBefore) drag.current = { kind: 'words', id, panel, from: at, at: placed.at, pins: pinsOf(panel) }
+          // With a finger the settings open when it is lifted without having moved: they would cover the page.
+          if (e.pointerType === 'touch') tapped.current = { kind: 'words', id, panel: panel.panel.id }
+          else choose({ kind: 'words', id, panel: panel.panel.id })
+          drag.current = { kind: 'words', id, panel, from: at, at: placed.at, pins: pinsOf(panel) }
         }
       } else if (group) {
         const panel = placeOf(id)
@@ -144,6 +148,12 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
   }
   const up = (): void => {
     drag.current = null
+    if (tapped.current && !moved.current) choose(tapped.current)
+    tapped.current = null
+  }
+  const cancel = (): void => {
+    drag.current = null
+    tapped.current = null
   }
 
   // A chosen balloon also obeys the keys: arrows push it, Delete takes it away.
@@ -187,7 +197,7 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
-      onPointerCancel={up}
+      onPointerCancel={cancel}
     >
       <Marks marks={drawn.marks} version={usePictures()} names={names} />
       {(chosen.kind === 'panel' || chosen.kind === 'words') && <style>{`.stage [data-id="${CSS.escape(chosen.id)}"] { touch-action: none }`}</style>}

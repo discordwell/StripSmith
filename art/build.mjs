@@ -8,7 +8,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 const here = fileURLToPath(new URL('.', import.meta.url))
 const out = here + '../public/sample/'
 /** Pixels for the longer side of a picture at most, and for the whole of a small one at least. Good for 300 dpi on a folded A4 sheet. */
-const MOST = 2300
+const MOST = 2800
 const LEAST = 950_000
 
 if (!isMainThread) {

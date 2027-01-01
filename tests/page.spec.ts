@@ -64,7 +64,7 @@ for (const [name, key] of [['OpenAI', OPENAI], ['Google', GOOGLE]] as const) {
     await page.goto('/')
     await page.getByRole('button', { name: 'New comic' }).click()
     await page.getByLabel('Your story').fill(STORY)
-    await page.getByRole('button', { name: 'I have a key for pictures' }).click()
+    await page.getByRole('button', { name: /^Have the pictures drawn/ }).click()
     await page.getByLabel('Key', { exact: true }).fill(key)
     await page.getByRole('button', { name: 'Use this key' }).click()
     await page.getByRole('button', { name: /^Make the pages, about \$0\.0/ }).click()
