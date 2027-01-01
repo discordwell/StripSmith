@@ -191,7 +191,7 @@ export const place = (faces: Faces, words: Words[], stage: Stage): Placed[] => {
       const next: State[] = []
       for (const s of options) {
         // On a page the points of a shout may break the frame. In the strip they would be cut off.
-        const inset = w.kind === 'caption' ? -stage.em * 0.1 : w.kind === 'sound' ? 0 : w.kind === 'shout' && !stage.exact ? stage.em * 1.25 : stage.em * 0.3
+        const inset = w.kind === 'caption' ? -stage.em * 0.1 : w.kind === 'sound' ? (stage.exact ? 0 : s.em * 0.3) : w.kind === 'shout' && !stage.exact ? stage.em * 1.25 : stage.em * 0.3
         const fixed = w.at && stage.exact ? pt(box.x + w.at.x * box.w, box.y + w.at.y * box.h) : null
         const xs = fixed ? [fixed.x] : spread(box.x + s.body.a + inset, box.x + box.w - s.body.a - inset, w.kind === 'caption' ? 5 : 11)
         const ys = fixed ? [fixed.y] : spread(box.y + s.body.b + inset, box.y + box.h - s.body.b - inset, 11)
@@ -222,13 +222,15 @@ export const place = (faces: Faces, words: Words[], stage: Stage): Placed[] => {
   return best.placed
 }
 
-/** How badly the lettering of a panel fits: 0 = no balloon is small, on a face or on another balloon. */
+/** How badly the lettering of a panel fits: 0 = no balloon is small, on a face, on another balloon or too close to its speaker for a tail. */
 export const crowding = (placed: Placed[], stage: Stage): number => {
   let sum = 0
   placed.forEach((p, i) => {
     const mine = boxAt(p.at, p.body)
     if (isBalloon(p.words.kind) || p.words.kind === 'caption') sum += Math.max(0, 1 - p.em / (stage.em * SIZE[p.words.kind] * (p.words.size ?? 1))) * 3
     for (const h of stage.heads) sum += (overlap(mine, { x: h.mouth.x - h.r, y: h.mouth.y - h.r * 1.5, w: h.r * 2, h: h.r * 2.1 }) / (h.r * h.r * 4)) * 2
+    const head = isBalloon(p.words.kind) ? stage.heads.find((h) => h.who === p.words.who) : undefined
+    if (head && distance(p.at, head.mouth) - reach(p.body, pt(head.mouth.x - p.at.x, head.mouth.y - p.at.y)) < head.r + stage.em * (p.words.kind === 'shout' ? 2.2 : 0.9)) sum += 0.12
     for (const q of placed.slice(0, i)) sum += overlap(mine, boxAt(q.at, q.body)) / Math.min(mine.w * mine.h, q.body.a * q.body.b * 4)
   })
   return sum

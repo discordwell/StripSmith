@@ -419,6 +419,7 @@ label.check {
 }
 .intro p {
   font-size: 20px;
+  text-wrap: balance;
 }
 .strip,
 .column {

@@ -299,3 +299,58 @@ export function flight(y,front,lit=false,guard=false){
  }
  return g(at(0,y),s)
 }
+
+// Foreshortened view down the same iron staircase from the next landing.
+export function stairWell(){
+ const pt=(t,d=1,h=0)=>[302-321*d*Math.cos(t*.15708),196+230*d*Math.sin(t*.15708)+7*t+h]
+ let s=bg(rad(180,157,369,'#45768a','#193959',night,'#050f28'))
+ let rail='',line=[],shine=[]
+ for(let i=14;i>=-15;i--){
+  let a=pt(i),z=pt(i+1),c=pt(i,.095),d=pt(i+1,.095)
+  let k=Math.sin(Math.PI*i*.05),light=i<6&&i>-7
+  let side=light?'#20324c':'#0b1b37',lip=light?'#f2ad51':'#3a7291'
+  let tread='M'+a+'L'+c+'L'+d+'L'+z+'Z'
+  let riser='M'+z+'L'+d+'l-1 11L'+[z[0],z[1]+12]+'Z'
+  s+=p(riser,side,night,1.9)+shape(tread,light?L(...a,...c,'#31617a','#37627b','#203756','#112344'):L(...a,...c,'#21466b','#102542','#0a1935'),
+   times(5,j=>{let [x,y]=pt(i+rand(.07,.75),rand(.21,.95))
+    return op(.57,b('#427591',[x,y,0],[x+11,y-9*k,1.6],[x+29,y-21*k,0]))}),night,1.7)+
+   b(lip,[...z,.7],[...pt(i+1,.8),3.2],[...pt(i+1,.3),1.8],[...d,0])+
+   bolt(...pt(i+.63,.91),.68,light?gold:teal)
+  let [x,y]=pt(i,.96,0),[u,v]=[x+(.003*i-0.11)*(302-x),y-57+36*Math.max(0,Math.sin(i*.15708))]
+  if(i%2===0)rail+=l('M'+[x,y]+'L'+[u,v],night,7)+l('M'+[x+1,y-1]+'L'+[u+1,v],light?'#a66e47':'#275071',2)+finial(u,v,1.66,light)
+  line.push([u,v,11])
+  shine.push([u-1,v-3,2.4])
+ }
+ s+=p('M302 217L327 245L498 380V-94H380Z',L(305,216,469,144,'#18375b','#0a1532','#07122b'))+
+   p('M345-85L246 304Q245 327 283 328Q303 327 318 306L445-78Z',L(266,142,386,172,'#22506a','#193653',night),night,4)+
+   b(teal,[276,218,0],[312,64,3],[349,-69,0])+
+   g(at(322,186,1,16),p('M-50-18Q-4-9 43-23L42 9Q7 32-52 13Z',iron,night,4)+
+    b(teal,[-50,-16,2],[-19,-12,3],[35,-19,0])+bolt(-29,1,1.13))+
+   g(at(390,-56,1,16),p('M-59-29H58L57 13Q1 40-60 15Z',iron,night,4)+bolt(-31,6,1.17))+
+   r(278,-80,223,630,L(273,0,425,0,[night,0],[night,.48],[night,.77]))
+ return [s,b(night,...line)+b(L(0,77,120,434,'#edab54','#734e43','#56979c',iron),...shine)+rail]
+}
+export function shove(){
+ const sleeve=L(187,354,140,267,'#da5d16','#ffb909','#ffff7b')
+ let s=e(240,427,37,8,night,-12)+e(171,401,28,7,night,10)+
+   p('M192 339Q168 337 167 355L171 385L189 388L193 362L239 397L260 396L247 356Z',iron,I,2.5)+
+   boot(180,369,10,.41,true)+boot(250,390,-23,.47,true)+
+   flatHand(218,222,.43,17,true)+
+   shape('M193 330Q218 308 205 233L231 233Q249 293 225 334Z',sleeve,
+    b(sun,[231,247,0],[234,272,2],[225,303,0]),I,2)+
+   p('M205 240L204 231L231 230L233 240Z',yolk,I,1.7)+
+   shape('M171 305Q202 282 225 302Q243 317 264 361Q239 386 192 381L193 361L169 334Z',L(242,313,186,368,'#ef791a','#ffae09','#ffdf24'),
+    p('M184 343Q219 364 253 360L240 386H181Z','#f47c15')+
+    dash('M193 377Q237 379 264 356',brass,1,'2 3')+
+    p('M232 347L246 340L254 353L238 361Z',honey,brass,1.2)+l('M235 350L248 343',brass,1.1),I,2.1)+
+   p('M192 293Q220 269 238 306Q237 315 220 325L204 317Z',honey,I,2)+
+   b(brass,[222,289,0],[230,301,1.6],[228,313,0])
+ s+=pipHead({name:'pip',x:179,y:300,s:.432,tilt:23,flip:true,turn:'profile',light:-1,gaze:[1,-2],mouth:'pout',brows:'shouting',eyes:'closed'})+
+   b('#ffbd57',[147,270,0],[166,257,1.9],[195,258,1.3],[215,274,0])+
+   flatHand(79,220,.46,-36)+
+   shape('M201 327Q180 315 139 303L104 226L80 242Q110 335 144 341L188 350Q219 348 201 327Z',sleeve,
+    b(brass,[134,318,0],[138,310,1.5],[139,303,0])+
+    b(sun,[102,228,1],[127,286,2],[140,302,2],[185,319,0]),I,2)+
+   p('M80 238L103 222L109 233L85 248Z',yolk,I,1.6)+e(94,235,1.9,2,I)
+ return s
+}

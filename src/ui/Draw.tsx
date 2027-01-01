@@ -135,7 +135,7 @@ export function DrawBar(): ReactNode {
         <span>{many(missing.length, 'One panel has', 'panels have')} no picture yet. Click one to put in your own, or have them drawn.</span>
       ) : people.length > 0 && drawn === 0 ? (
         <>
-          <span>First the people: how they look here is how they look everywhere.</span>
+          <span>{people.some((p) => p.looks.trim() === '') ? 'First say how the people look.' : 'First the people: how they look here is how they look everywhere.'}</span>
           <button onClick={() => choose({ kind: 'people' })}>{many(people.length, 'One person', 'people')}</button>
         </>
       ) : (

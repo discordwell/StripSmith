@@ -31,26 +31,29 @@ const stripPanel = (panel: Panel, onPage: Box, comic: Comic, faces: Faces, after
   const width = WIDTH - 2 * side
   const height = stripHeight(panel, onPage, width)
   // There is no room for large letters in a low panel, so balloons may rise into the gap above it.
-  const build = (rise: number): { at: PanelPlace; stage: Box } => {
-    const box: Box = { x: side, y: rise, w: width, h: height }
-    const picture = panel.picture ? pictureBox(panel.picture, box, panel.view ?? middleOfPeople(panel)) : null
+  // `trim` takes away what stays empty at the top.
+  const build = (rise: number, trim = 0): { at: PanelPlace; stage: Box } => {
+    const box: Box = { x: side, y: rise - trim, w: width, h: height }
+    const picture = panel.picture ? pictureBox(panel.picture, box, stripView(panel, onPage, box)) : null
     return {
       at: { panel, quad: quadOf(box), box, pictureBox: picture, heads: headsOf(panel, box, picture), placed: [] },
-      stage: { x: Math.max(side, 12), y: panel.frame === 'bleed' ? 30 : 0, w: WIDTH - 2 * Math.max(side, 12), h: rise + height - (panel.frame === 'bleed' ? 60 : 0) },
+      stage: { x: Math.max(side, 12), y: (panel.frame === 'bleed' ? 30 : 0) - trim, w: WIDTH - 2 * Math.max(side, 12), h: rise + height - (panel.frame === 'bleed' ? 60 : 0) },
     }
   }
   const spoken = panel.words.some((w) => w.kind !== 'sound' && w.kind !== 'title' && w.kind !== 'caption')
-  let best = { rise: 0, crowd: Infinity }
+  let best = { rise: 0, crowd: Infinity, trim: 0 }
   for (const rise of spoken ? [0, 90, 170, 260, 360, 480] : [0]) {
     const { at, stage } = build(rise)
     const s = { box: stage, heads: at.heads, em: STRIP_EM, capitals: comic.capitals, exact: false }
-    const crowd = crowding(place(faces, panel.words, s), s)
-    if (crowd < best.crowd - 0.04) best = { rise, crowd }
+    const placed = place(faces, panel.words, s)
+    const crowd = crowding(placed, s)
+    const top = Math.min(rise, ...placed.map((p) => p.at.y - p.body.b - p.em * (p.words.kind === 'shout' ? 1.3 : 0.4)))
+    if (crowd < best.crowd - 0.04) best = { rise, crowd, trim: Math.max(0, top) }
     if (crowd < 0.04) break
   }
-  const { at, stage } = build(best.rise)
+  const { at, stage } = build(best.rise, best.trim)
   const { under, over, words } = paintPanel(at, faces, comic, { em: STRIP_EM, exact: false, pencil: false }, stage)
-  const total = best.rise + height + after
+  const total = best.rise - best.trim + height + after
   return {
     width: WIDTH,
     height: total,
@@ -59,11 +62,14 @@ const stripPanel = (panel: Panel, onPage: Box, comic: Comic, faces: Faces, after
   }
 }
 
-const middleOfPeople = (panel: Panel): Panel['view'] => {
-  const f = panel.picture?.figures ?? []
-  if (f.length === 0) return undefined
-  const b = bounds(f.map((g) => g.mouth))
-  return { x: b.x + b.w / 2, y: b.y + b.h / 2, zoom: 1 }
+/** The same part of the picture as on the page. Where the strip has to cut much more away, it keeps the people. */
+const stripView = (panel: Panel, onPage: Box, box: Box): Panel['view'] => {
+  const figures = panel.picture?.figures ?? []
+  const cut = (box.w / box.h / (onPage.w / onPage.h))
+  if (figures.length === 0 || (cut > 0.7 && cut < 1.4)) return panel.view
+  const b = bounds(figures.map((f) => f.mouth))
+  // A little below the middle, so that there is air above for what they say.
+  return { x: b.x + b.w / 2, y: b.y + b.h / 2 - (0.12 * panel.picture!.width) / (box.w / box.h) / panel.picture!.height, zoom: panel.view?.zoom ?? 1 }
 }
 
 /** The comic as one column to scroll on a phone: one piece per panel. */
