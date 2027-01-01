@@ -17,7 +17,7 @@ OpenAI and Google behind one interface with the person's own key; a free way fro
 any model; and an 8-page sample, "Moon Overboard", story and vector drawings made for it.
 
 Four people who did not build it used it (phone without a key, laptop with a key, reading and printing, a teacher).
-What they found is fixed; the git log tells it. Not tried: a real key, a real printer, a real phone.
+Everything that stopped them is fixed (see the git log); a few small points are left. Not tried: a real key, a real printer, a real phone.
 
 ---
 
