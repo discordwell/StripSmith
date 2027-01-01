@@ -5,6 +5,13 @@ import { getOne, putOne, removeOne } from './db.ts'
 const SAMPLE = 'sample/'
 const isSample = (id: string): boolean => id.startsWith(SAMPLE)
 
+/** Safari does not store files as such in a private window, but it does store bytes. */
+const readBack = async (id: string): Promise<Blob | null> => {
+  const v = await getOne('pictures', id)
+  if (typeof v !== 'object' || v === null || !('bytes' in v) || !(v.bytes instanceof ArrayBuffer)) return null
+  return new Blob([v.bytes], { type: 'type' in v ? String(v.type) : 'image/jpeg' })
+}
+
 const urls = new Map<string, string>()
 /** Kept in memory too, so that a comic goes on working when the browser refuses to store. */
 const blobs = new Map<string, Blob>()
@@ -32,8 +39,8 @@ export const loadPictures = async (ids: string[]): Promise<void> => {
   const missing = [...new Set(ids)].filter((id) => !isSample(id) && !urls.has(id))
   await Promise.all(
     missing.map(async (id) => {
-      const blob = await getOne('pictures', id)
-      if (blob instanceof Blob) remember(id, blob)
+      const blob = await readBack(id)
+      if (blob) remember(id, blob)
     }),
   )
   if (missing.length > 0) tell()
@@ -45,8 +52,8 @@ export const pictureBlob = async (id: string): Promise<Blob> => {
     if (!r.ok) throw new Error('A picture of the sample could not be read.')
     return r.blob()
   }
-  const blob = blobs.get(id) ?? (await getOne('pictures', id))
-  if (!(blob instanceof Blob)) throw new Error('A picture is missing on this device.')
+  const blob = blobs.get(id) ?? (await readBack(id))
+  if (!blob) throw new Error('A picture is missing on this device.')
   return blob
 }
 
@@ -68,7 +75,8 @@ export const keepPicture = async (blob: Blob, figures: Figure[] = [], id = newId
   image.close()
   remember(id, bytes)
   tell()
-  await putOne('pictures', bytes, id)
+  // When there is no room the picture still works until the page is closed; the editor says that nothing is saved.
+  await bytes.arrayBuffer().then((b) => putOne('pictures', { type: bytes.type, bytes: b }, id)).catch(() => undefined)
   return { id, width, height, figures }
 }
 

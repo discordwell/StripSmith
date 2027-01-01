@@ -44,7 +44,7 @@ export function DrawButton({ panels = [], person, main = false }: { panels?: Pan
   const busy = jobs.some((j) => j.state !== 'failed' && ids.includes(j.id))
   const again = person ? person.picture !== undefined : panels.length === 1 && panels[0]!.picture !== undefined
   const what = person ? (again ? 'Draw again' : 'Draw') : panels.length === 1 ? (again ? 'Draw again' : 'Draw it') : `Draw ${panels.length} pictures`
-  const extra = !person && people.length > 0 ? ` and ${many(people.length, people[0]!.name, 'people')}` : ''
+  const extra = studio && !person && people.length > 0 ? ` and ${many(people.length, people[0]!.name, 'people')}` : ''
   const price = studio ? `, about ${dollars(priceOf(studio, comic, panels, people))}` : ''
   return (
     <button

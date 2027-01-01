@@ -7,7 +7,10 @@ import type { Size } from '../comic/grid.ts'
  */
 
 type Kind = 'speech' | 'thought' | 'shout' | 'whisper'
-type Beat = { kind: 'told'; text: string } | { kind: Kind; text: string; who: string }
+/** `seen` is how somebody says it ("rubbing her eyes"): not worth a caption, but worth a place in the drawing. */
+type Beat = { kind: 'told' | 'seen'; text: string } | Said
+type Said = { kind: Kind; text: string; who: string }
+const isSaid = (b: Beat): b is Said => b.kind !== 'told' && b.kind !== 'seen'
 type ScriptPanel = Script['pages'][number]['panels'][number]
 
 const QUOTES = /[“„]([^“”„]+)[“”]|"([^"]+)"|«\s*([^»]+?)\s*»|»\s*([^«]+?)\s*«|‘([^‘]+?)’(?!\p{L})|(?<![\p{L}\p{N}])'([^\n]+?)'(?!\p{L})/gu
@@ -19,11 +22,14 @@ const VERBS: Record<Kind, string> = {
   thought: 'thought|thinks|wondered|dachte|überlegte|pensa|pensó',
 }
 const ANY_VERB = Object.values(VERBS).join('|')
-/** "Pip", "Sarah Chen", "the moon", "der alte Fuchs". */
-const NAME = String.raw`(?:(?:the|a|an|der|die|das|le|la|el)\s+)?(?:(?:old|little|young|big|alte|kleine|große)\s+)?\p{L}[\p{L}'’-]*(?:\s+\p{Lu}[\p{L}'’-]*)?`
-const AFTER = new RegExp(String.raw`^[\s,.!?…-]*(?:(${ANY_VERB})\s+(${NAME})|(${NAME})\s+(${ANY_VERB})\b)`, 'iu')
-const BEFORE = new RegExp(String.raw`(${NAME})\s+(?:\p{Ll}+\s+){0,3}?(${ANY_VERB})\b[^.!?]*[,:]?\s*$`, 'iu')
-const PRONOUN = /^(he|she|it|they|i|we|you|er|sie|es|ich|wir|il|elle|je|él|ella|yo|his|her|their|my|the|a|an)$/i
+const ARTICLE = '[Tt]he|[Aa]n?|[Dd]er|[Dd]ie|[Dd]as|[Ll]e|[Ll]a|[Ee]l'
+const TITLE = 'Mr|Mrs|Ms|Miss|Dr|Herr|Frau|Madame|Monsieur|Uncle|Aunt|Auntie|Captain|Professor|King|Queen|Onkel|Tante|Opa|Oma'
+/** "Pip", "Sarah Chen", "Mr Okafor", "the moon", "der alte Fuchs", and the little words that stand for them. */
+const NAME = String.raw`(?:(?:${ARTICLE})\s+(?:(?:old|little|young|big|alte|kleine|große)\s+)?\p{L}[\p{L}'’-]*|(?:(?:${TITLE})\.?\s+)?\p{Lu}[\p{L}'’-]*(?:\s+\p{Lu}[\p{L}'’-]*)?|he|she|it|they|er|sie|es|il|elle|él|ella|I|ich|je|yo)`
+// No "i" flag: with it a small letter would pass for the capital of a name.
+const AFTER = new RegExp(String.raw`^[\s,.!?…-]*(?:(${ANY_VERB})\s+(${NAME})|(${NAME})\s+(${ANY_VERB})(?!\p{L}))`, 'u')
+const BEFORE = new RegExp(String.raw`(?<!\p{L})(${NAME})\s+(?:\p{Ll}+\s+){0,3}?(${ANY_VERB})(?!\p{L})[^.!?]*[,:]?\s*$`, 'u')
+const PRONOUN = /^(he|she|it|they|i|we|you|er|sie|es|ich|wir|il|elle|je|él|ella|yo|his|her|their|my|then|so|but|and|now|when|da|dann|und|aber)\b/i
 const WORD = /[\p{L}\p{N}'’-]+/gu
 
 const words = (s: string): number => s.match(WORD)?.length ?? 0
@@ -38,9 +44,12 @@ const kindOf = (verb: string | undefined, text: string): Kind => {
 
 const isHeading = (p: string): boolean => words(p) <= 9 && !/[.!?…,:;"”“»«]$/.test(p) && !/["“„«»]/.test(p)
 
+/** A narrated bit that only says who speaks ("said Pip.") is not worth a caption. */
+const isTag = (s: string): boolean => words(s) <= 5 && new RegExp(String.raw`\b(${ANY_VERB})\b`, 'iu').test(s)
+
 /** Splits after full stops, and puts very short sentences together again. */
 const sentences = (s: string): string[] => {
-  const parts = tidy(s).match(/[^.!?…]+(?:[.!?…]+[”"’)]*|$)/gu)?.map(tidy).filter((p) => p !== '') ?? []
+  const parts = tidy(s).match(/[^.!?…]+(?:[.!?…]+[”"’)]*|$)/gu)?.map(tidy).filter((p) => p !== '' && !isTag(p)) ?? []
   const out: string[] = []
   for (const p of parts) {
     const last = out[out.length - 1]
@@ -50,15 +59,12 @@ const sentences = (s: string): string[] => {
   return out
 }
 
-/** A narrated bit that only says who speaks ("said Pip.") is not worth a caption. */
-const isTag = (s: string): boolean => words(s) <= 5 && new RegExp(String.raw`\b(${ANY_VERB})\b`, 'iu').test(s)
-
 const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const mentions = (text: string, name: string): number => text.search(new RegExp(String.raw`(?<!\p{L})${escaped(name)}(?!\p{L})`, 'iu'))
 const tidyName = (who: string): string => tidy(who).replace(/^(the|a|an|der|die|das|le|la|el)\s/i, (x) => x.toLowerCase())
 /** "On the ferry, the captain turned the wheel": the captain. */
 const SUBJECT = /(?:^|[.!?,]\s+)((?:the|der|die|das|le|la|el)\s+\p{L}+)(?=[^.!?]*[.!?]?\s*(?:\p{L}+\s+\p{L}+\s*)?$)/iu
-const TAG = new RegExp(String.raw`^[\s,.!?…-]*(?:(?:${ANY_VERB})\s+${NAME}|${NAME}\s+(?:${ANY_VERB}))\b[\s,]*(?:(?:and|und|et|y)\s+)?`, 'iu')
+const TAG = new RegExp(String.raw`^[\s,.!?…-]*(?:(?:${ANY_VERB})\s+${NAME}|${NAME}\s+(?:${ANY_VERB}))(?!\p{L})[\s,]*(?:(?:and|und|et|y)\s+)?`, 'u')
 
 /** `known` are the people found so far; `talkers` are those who spoke, in turn. */
 const beatsOf = (paragraph: string, known: string[], talkers: string[]): Beat[] => {
@@ -73,7 +79,13 @@ const beatsOf = (paragraph: string, known: string[], talkers: string[]): Beat[] 
     return name
   }
   const tell = (s: string): void => {
-    const rest = said ? s.replace(TAG, '') : s
+    const tag = said ? TAG.exec(s) : null
+    let rest = tag ? s.slice(tag[0].length) : s
+    if (tag && !/(and|und|et|y)\s+$/i.test(tag[0])) {
+      const [how, ...after] = rest.split(/(?<=[.!?…])\s+/)
+      if (/\p{L}/u.test(how ?? '')) beats.push({ kind: 'seen', text: tidy(how!) })
+      rest = after.join(' ')
+    }
     for (const t of sentences(rest.replace(/^[\s,.;:!?-]+/, ''))) {
       if (!/\p{L}/u.test(t) || isTag(t)) continue
       beats.push({ kind: 'told', text: upper(t.replace(/[,:;]$/, '.')) })
@@ -95,19 +107,36 @@ const beatsOf = (paragraph: string, known: string[], talkers: string[]): Beat[] 
     // Who acts in front of the words says them, unless somebody else is named as the speaker.
     const acting = known.filter((n) => mentions(before, n) >= 0).sort((x, y) => mentions(before, x) - mentions(before, y))[0] ?? SUBJECT.exec(before)?.[1]
     const pronoun = after !== null || lead !== null
-    const turn = talkers[talkers.length - (pronoun ? 1 : 2)] ?? talkers[talkers.length - 1] ?? ''
+    // Whoever is called by name at the start of the words is not the one who says them.
+    const called = known.find((n) => mentions(quote, n) === 0 && /^[!,]/.test(quote.slice(n.length)))
+    const others = talkers.filter((t) => t !== called)
+    const turn = others[others.length - (pronoun || called ? 1 : 2)] ?? others[others.length - 1] ?? ''
     tell(before)
+    if (called) say(called)
     const who = say(named ?? nearVerb ?? here ?? acting ?? turn)
     here = who || null
     const last = beats[beats.length - 1]
     // "Tonight," said Pip, "just do that bit." is one sentence.
-    if (last && last.kind !== 'told' && last.who === who && last.text.endsWith(',') && !/[.!?]/.test(before)) last.text = `${last.text} ${quote}`
+    if (last !== undefined && isSaid(last) && last.who === who && last.text.endsWith(',') && !/[.!?]/.test(before)) last.text = `${last.text} ${quote}`
     else beats.push({ kind: kindOf(verb, quote), text: quote, who })
     said = true
     at = m.index + m[0].length
   }
   tell(text.slice(at))
-  return beats.map((b) => (b.kind === 'told' ? b : { ...b, text: b.text.replace(/,$/, '.') }))
+  return beats.map((b) => (!isSaid(b) ? b : { ...b, text: b.text.replace(/,$/, '.') }))
+}
+
+const NO_NAMES = new Set('Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December Christmas Easter English God'.split(' '))
+
+/** Names that the telling uses, also of people who never stand next to a "said". */
+const namesIn = (paragraphs: string[]): string[] => {
+  const told = paragraphs.map((p) => p.replace(QUOTES, ' ')).join('\n')
+  const titled = [...told.matchAll(new RegExp(String.raw`(?<!\p{L})(?:${TITLE})\.?\s+\p{Lu}\p{L}+`, 'gu'))].map((m) => m[0])
+  // Capitals in the middle of a sentence are names, except in German, where every noun has one.
+  const inside = [...told.matchAll(/(?<=[\p{L},;] )\p{L}[\p{L}'’-]*/gu)].map((m) => m[0])
+  const capitals = inside.filter((w) => /^\p{Lu}\p{Ll}/u.test(w) && !NO_NAMES.has(w))
+  const often = capitals.length > inside.length * 0.12 ? [] : capitals.map((w) => w.replace(/['’]s$/, '')).filter((w, i, all) => all.indexOf(w) !== i)
+  return [...titled, ...often.filter((w) => !titled.some((t) => t.includes(w)))]
 }
 
 const LONGEST = 4
@@ -122,7 +151,7 @@ export const splitStory = (story: string, wanted: number): Script => {
   // First round: who is there? Second round: who says what?
   const talkers: string[] = []
   for (const p of paragraphs) beatsOf(p, [], talkers)
-  const known = [...new Set(talkers.filter((t) => t !== ''))]
+  const known = [...new Set([...talkers.filter((t) => t !== ''), ...namesIn(paragraphs)])]
   talkers.length = 0
   const panels: (ScriptPanel & { fresh: boolean })[] = []
   let fresh = true
@@ -134,6 +163,10 @@ export const splitStory = (story: string, wanted: number): Script => {
     headed = isHeading(p)
     let open: ScriptPanel | null = afterHeading ? panels[panels.length - 1]! : null
     for (const b of beats) {
+      if (b.kind === 'seen') {
+        if (open) open.scene = tidy(`${open.scene} ${b.text}`)
+        continue
+      }
       const talk = open ? open.words.filter((w) => w.kind !== 'caption').length : 0
       const full: boolean = !open || (b.kind === 'told' ? open.words.length > (afterHeading && open === panels[panels.length - 1] && open.words.length === 1 ? 1 : 0) : talk >= 2 || (talk === 1 && words(b.text) + words(open.words[open.words.length - 1]!.text) > 24))
       if (full || !open) {
@@ -142,8 +175,7 @@ export const splitStory = (story: string, wanted: number): Script => {
         open = panels[panels.length - 1]!
         fresh = false
       }
-      if (b.kind === 'told') open.words.push({ kind: 'caption', who: '', text: b.text })
-      else open.words.push({ kind: b.kind, who: b.who, text: b.text })
+      open.words.push(isSaid(b) ? b : { kind: 'caption', who: '', text: b.text })
     }
   }
 
@@ -158,7 +190,7 @@ export const splitStory = (story: string, wanted: number): Script => {
     // Two who talk to each other are both seen, and the first speaker stands on the left.
     if (talk.length > 0 && here.length === 1 && i % 3 !== 2) p.people = [...here, ...last.filter((n) => !here.includes(n)).slice(0, 1)]
     if (here.length > 0) last = here
-    p.scene = told || p.people.join(' and ')
+    p.scene = tidy(`${told || p.people.join(' and ')} ${p.scene}`)
     p.shot = talk.length === 0 ? 'wide' : p.people.length === 1 ? 'close' : 'middle'
     p.size = (talk.length === 0 && words(told) > 14) || p.fresh ? 'big' : words(p.words.map((w) => w.text).join(' ')) <= 6 ? 'small' : 'normal'
   })
