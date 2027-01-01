@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { drawStrip } from '../render/strip.ts'
 import { getApp, go, SAMPLE_ID, turnTo, useApp } from '../store/app.ts'
 import { useFaces } from './faces.tsx'
@@ -30,6 +30,22 @@ const Intro = (): ReactNode => (
   </div>
 )
 
+/** Holds the place of a page until it comes near, so that a phone does not fetch the whole comic at once. */
+function Near({ shape, children }: { shape: string; children: ReactNode }): ReactNode {
+  const box = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const watch = new IntersectionObserver((seen) => seen.some((s) => s.isIntersecting) && setNear(true), { rootMargin: '1500px 0px' })
+    if (box.current) watch.observe(box.current)
+    return () => watch.disconnect()
+  }, [])
+  return (
+    <div ref={box} style={{ aspectRatio: shape }}>
+      {near && children}
+    </div>
+  )
+}
+
 const Strip = (): ReactNode => {
   const comic = useApp((a) => a.comic)
   const faces = useFaces()
@@ -38,7 +54,9 @@ const Strip = (): ReactNode => {
   return (
     <div className="strip">
       {pieces.map((d, i) => (
-        <Piece key={d.panels[0]!.panel.id} drawn={d} label={labels[i] ?? ''} />
+        <Near key={d.panels[0]!.panel.id} shape={`${d.width} / ${Math.round(d.height)}`}>
+          <Piece drawn={d} label={labels[i] ?? ''} />
+        </Near>
       ))}
     </div>
   )
@@ -107,7 +125,9 @@ const Column = (): ReactNode => {
   return (
     <div className="column">
       {comic.pages.map((p) => (
-        <Sheet key={p.id} comic={comic} page={p} pencil />
+        <Near key={p.id} shape="2 / 3">
+          <Sheet comic={comic} page={p} pencil />
+        </Near>
       ))}
     </div>
   )

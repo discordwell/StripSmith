@@ -430,9 +430,11 @@ label.check {
   background: var(--desk);
   width: 100%;
 }
+.strip > div {
+  margin-bottom: -1px;
+}
 .strip .sheet {
   width: 100%;
-  margin-bottom: -1px;
   box-shadow: none;
 }
 .column {
