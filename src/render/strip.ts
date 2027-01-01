@@ -40,7 +40,7 @@ const stripPanel = (panel: Panel, onPage: Box, comic: Comic, faces: Faces, after
     const box: Box = { x: side, y: rise - trim, w: width, h: height }
     const picture = panel.picture ? pictureBox(panel.picture, box, stripView(panel, onPage, box)) : null
     return {
-      at: { panel, quad: quadOf(box), box, pictureBox: picture, heads: headsOf(panel, box, picture), placed: [], crowd: 0 },
+      at: { panel, quad: quadOf(box), box, pictureBox: picture, heads: headsOf(panel, box, picture), placed: [], tight: false },
       stage: { x: Math.max(side, 12), y: (panel.frame === 'bleed' ? 30 : 0) - trim, w: WIDTH - 2 * Math.max(side, 12), h: rise + height - (panel.frame === 'bleed' ? 60 : 0) },
     }
   }

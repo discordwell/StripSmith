@@ -265,6 +265,15 @@ export const crowding = (placed: Placed[], stage: Stage): number => {
   return sum
 }
 
+/** True when something can no longer be seen or read: eyes and mouth under a balloon, words under other words, or very small ones. */
+export const isTight = (placed: Placed[], stage: Stage): boolean =>
+  placed.some((p, i) => {
+    const mine = boxAt(p.at, p.body)
+    if (isBalloon(p.words.kind) && p.em < stage.em * SIZE[p.words.kind] * (p.words.size ?? 1) * 0.75) return true
+    if (stage.heads.some((h) => overlap(mine, { x: h.mouth.x - h.r * 0.6, y: h.mouth.y - h.r * 0.8, w: h.r * 1.2, h: h.r }) > h.r * h.r * 0.36)) return true
+    return placed.slice(0, i).some((q) => overlap(mine, boxAt(q.at, q.body)) > 0.14 * Math.min(mine.w * mine.h, q.body.a * q.body.b * 4))
+  })
+
 /** Angle and lettering swing of a sound. */
 export const swing = (w: Words): { turn: number; letters: () => number } => {
   const roll = dice(w.id + w.text)

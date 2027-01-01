@@ -13,10 +13,10 @@ This opens the page in the browser. It shows a finished sample comic. You need [
 
 ## Make a comic
 
-1. **New comic**: paste a story or open a file (`.txt`, `.docx`). Choose a look and the number of pages.
-2. **Change**: every page stands there as a sketch. Click a balloon to move it or to change its words. Click a panel to change its picture, to swap it, or to split it. Click beside the page for other layouts.
-3. **Pictures**: draw them with a key from OpenAI or Google, or put your own drawings and photos into the panels. The price stands on each button.
-4. **Print**: a booklet to fold (A4 or Letter), large pages, a strip for the phone, or a CBZ file.
+1. **New comic**: paste a story or open a file (`.txt`, `.docx`). Its pages appear beside it while you write, with captions, balloons and pencil sketches. This is free and needs no account.
+2. **Pictures**: print the pages and draw in them by hand, put photos or drawings into the panels, or have the pictures drawn with your own key from OpenAI or Google. With a key a language model also writes a better script, and each person is drawn once and then handed in with every panel, so that they stay the same. The price stands on each button.
+3. **Change**: drag a balloon, change its words, make it a shout. Take another picture, swap two panels, split one, choose another layout. Nothing else moves meanwhile.
+4. **Print**: a booklet to fold (A4 or Letter), large pages, a strip for the phone, or a CBZ file for comic readers.
 
 Everything is kept in the browser. There is no server. Your key goes to the company that it belongs to and nowhere else.
 

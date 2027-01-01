@@ -89,7 +89,7 @@ function WordsPart({ comic, page, panel, words }: { comic: Comic; page: Page; pa
           ))}
         </div>
       )}
-      {at.crowd > 0.3 && (
+      {at.tight && (
         <p className="tight">
           It is tight in this panel.
           <button onClick={() => change(edit.tidyWords(panel.id))}>Make room</button>

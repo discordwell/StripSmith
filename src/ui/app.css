@@ -750,6 +750,9 @@ label.check {
   background: #fff3c4;
   font-weight: 700;
 }
+.tight button {
+  flex: none;
+}
 .wish {
   display: grid;
   gap: 8px;
