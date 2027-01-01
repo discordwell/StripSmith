@@ -15,7 +15,11 @@ export const noteMarks = (faces: Faces, text: string, box: Box, colour: string):
   const em = 17
   const lines = blocks(ts, false, 1.15, 20).find((b) => b.width * em <= box.w - 24)?.lines.slice(-Math.max(1, Math.floor((box.h * 0.4) / em))) ?? []
   const path = lines.flatMap((l, i) => l.runs.flatMap((r) => runPath(r.run, box.x + 12 + r.x * em, box.y + box.h - 12 - (lines.length - 1 - i) * em * 1.15, em)))
-  return [{ kind: 'path', path, fill: colour }]
+  // A white edge keeps the note readable on top of the sketch.
+  return [
+    { kind: 'path', path, fill: '#ffffff', stroke: '#ffffff', width: 7 },
+    { kind: 'path', path, fill: colour },
+  ]
 }
 
 const textPath = (p: Placed): Path => {

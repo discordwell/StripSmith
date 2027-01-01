@@ -41,6 +41,7 @@
 }
 body {
   margin: 0;
+  overflow-x: clip;
 }
 #root {
   min-height: 100dvh;
@@ -294,16 +295,20 @@ label.check {
   min-width: 0;
 }
 .shelf .title {
+  display: flex;
+  align-items: center;
   max-width: 260px;
+  border-color: transparent;
+}
+.shelf .title span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-color: transparent;
 }
 .shelf .title::after {
   content: '';
-  display: inline-block;
-  margin: 0 0 3px 9px;
+  flex: none;
+  margin-left: 8px;
   border: 5px solid transparent;
   border-top-color: currentColor;
   border-bottom: 0;
@@ -446,7 +451,7 @@ label.check {
 /* Changing */
 .drawbar {
   display: flex;
-  flex-wrap: wrap;
+  min-height: 60px;
   align-items: center;
   gap: 8px 14px;
   padding: 8px 20px;
@@ -529,7 +534,6 @@ label.check {
 }
 .stage [data-of='words'] {
   cursor: grab;
-  touch-action: none;
 }
 .stage.swapping [data-of] {
   cursor: pointer;
@@ -556,10 +560,6 @@ label.check {
   stroke-width: 20;
   stroke-opacity: 0;
   cursor: col-resize;
-}
-.blue .knob,
-.blue .gutter {
-  touch-action: none;
 }
 .blue .gutter.down {
   cursor: row-resize;
@@ -1056,6 +1056,7 @@ dialog form {
     font-size: 17px;
   }
   .drawbar {
+    flex-wrap: wrap;
     padding: 8px 12px;
   }
   .editor {
@@ -1100,6 +1101,9 @@ dialog form {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     padding: 18px 14px calc(var(--foot) + 24px);
+  }
+  .preview {
+    margin-right: -14px;
   }
   .start .story textarea {
     min-height: 240px;

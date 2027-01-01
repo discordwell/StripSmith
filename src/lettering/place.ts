@@ -80,7 +80,8 @@ const shapes = (faces: Faces, w: Words, stage: Stage, shrink: number, crowd: num
   if (short) return [{ ...short, cost: 0 }]
   const kept = stage.exact && w.at && w.lines ? found.filter((s) => s.block.lines.length === w.lines) : []
   if (kept.length > 0) return [{ ...kept[0]!, cost: 0 }]
-  const fits = found.filter((s) => s.body.a * 2 <= box.w * 0.97 && s.body.b * 2 <= box.h * 0.92)
+  const points = w.kind === 'shout' ? em * 1.1 : 0
+  const fits = found.filter((s) => s.body.a * 2 + points <= box.w * 0.97 && s.body.b * 2 <= box.h * 0.92)
   const least = found[0]?.cost ?? 1
   const narrowest = [...found].sort((p, q) => p.body.a - q.body.a).slice(0, 1)
   return (fits.length > 0 ? fits : narrowest).slice(0, 4).map((s) => ({ ...s, cost: s.cost / least - 1 }))
@@ -215,7 +216,7 @@ export const place = (faces: Faces, words: Words[], stage: Stage): Placed[] => {
       })
       for (const s of options) {
         // On a page the points of a shout may break the frame. In the strip they would be cut off.
-        const inset = w.kind === 'caption' ? -stage.em * 0.1 : w.kind === 'sound' ? (stage.exact ? 0 : s.em * 0.3) : w.kind === 'shout' && !stage.exact ? stage.em * 1.25 : stage.em * 0.3
+        const inset = w.kind === 'caption' ? stage.em * (stage.exact ? -0.1 : 0.14) : w.kind === 'sound' ? (stage.exact ? 0 : s.em * 0.3) : w.kind === 'shout' && !stage.exact ? stage.em * 1.25 : stage.em * 0.3
         const put = w.at && stage.exact ? pt(box.x + w.at.x * box.w, box.y + w.at.y * box.h) : null
         // A balloon that has only grown stays in its panel. One that a person has put over the frame stays there.
         const fixed =
@@ -260,6 +261,8 @@ export const crowding = (placed: Placed[], stage: Stage): number => {
     for (const h of stage.heads) sum += (overlap(mine, { x: h.mouth.x - h.r, y: h.mouth.y - h.r * 1.5, w: h.r * 2, h: h.r * 2.1 }) / (h.r * h.r * 4)) * 2
     const head = isBalloon(p.words.kind) ? stage.heads.find((h) => h.who === p.words.who) : undefined
     if (head && distance(p.at, head.mouth) - reach(p.body, pt(head.mouth.x - p.at.x, head.mouth.y - p.at.y)) < head.r + stage.em * (p.words.kind === 'shout' ? 2.2 : 0.9)) sum += 0.12
+    // Beside the speaker is second best to above.
+    if (head && (p.at.y > head.mouth.y - head.r * 1.3 || Math.abs(p.at.x - head.mouth.x) > p.body.a + head.r * 0.3)) sum += 0.08
     for (const q of placed.slice(0, i)) sum += overlap(mine, boxAt(q.at, q.body)) / Math.min(mine.w * mine.h, q.body.a * q.body.b * 4)
   })
   return sum

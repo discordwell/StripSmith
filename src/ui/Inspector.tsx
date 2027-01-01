@@ -47,7 +47,7 @@ export function PictureButton({ onPicture, children }: { onPicture: (file: File)
 /** Puts a picture from the person's own device into a panel. */
 export const ownPicture = async (panel: string, file: Blob): Promise<void> => {
   try {
-    change(edit.setPicture(panel, await keepPicture(file)))
+    change(edit.setPicture(panel, { ...(await keepPicture(file)), own: true }))
   } catch (e) {
     say(e instanceof Error ? e.message : 'This picture could not be read.', true)
   }
@@ -106,7 +106,12 @@ function WordsPart({ comic, page, panel, words }: { comic: Comic; page: Page; pa
           Who
           <select
             value={words.who ?? ''}
-            onChange={(e) => set({ who: e.target.value })}
+            onChange={(e) => {
+              const who = e.target.value
+              set({ who })
+              // In a panel without a picture whoever speaks is also there.
+              if (who !== '' && !panel.picture && !panel.people.includes(who)) change(edit.changePanel(panel.id, { people: [...panel.people, who] }))
+            }}
           >
             {comic.people.map((p) => (
               <option key={p.id} value={p.id}>

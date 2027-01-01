@@ -49,7 +49,7 @@ export function DrawButton({ panels = [], person, main = false }: { panels?: Pan
   const ids = [...people.map((p) => p.id), ...panels.map((p) => p.id)]
   const busy = jobs.some((j) => j.state !== 'failed' && ids.includes(j.id))
   const again = person ? person.picture !== undefined : panels.length === 1 && panels[0]!.picture !== undefined
-  const what = person ? (again ? 'Draw again' : 'Draw') : panels.length === 1 ? (again ? 'Draw again' : 'Draw it') : `Draw ${panels.length} pictures`
+  const what = person ? (again ? 'Draw again' : 'Draw') : panels.length === 1 ? (!again ? 'Draw it' : panels[0]!.picture!.own ? 'Have one drawn instead' : 'Draw again') : `Draw ${panels.length} pictures`
   const extra = studio && !person && people.length > 0 ? ` and ${many(people.length, people[0]!.name, 'people')}` : ''
   const price = studio ? `, about ${dollars(priceOf(studio, comic, panels, people))}` : ''
   return (
@@ -111,6 +111,7 @@ export function DrawBar(): ReactNode {
   const comic = useApp((a) => a.comic)
   const studio = useStudio()
   const { jobs, done, total } = useQueue()
+  const atPeople = useApp((a) => a.chosen.kind === 'people')
   const mine = jobs.filter((j) => j.comic === comic.id)
   const open = mine.filter((j) => j.state !== 'failed')
   const failed = mine.filter((j) => j.state === 'failed')
@@ -166,7 +167,7 @@ export function DrawBar(): ReactNode {
       ) : people.length > 0 && drawn === 0 ? (
         <>
           <span>{people.some((p) => p.looks.trim() === '') ? 'First say how the people look.' : 'First the people: how they look here is how they look everywhere.'}</span>
-          <button onClick={() => choose({ kind: 'people' })}>{many(people.length, 'One person', 'people')}</button>
+          {!atPeople && <button onClick={() => choose({ kind: 'people' })}>{many(people.length, 'One person', 'people')}</button>}
         </>
       ) : (
         <span>{many(missing.length, 'One panel has', 'panels have')} no picture yet.</span>

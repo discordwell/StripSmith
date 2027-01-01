@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.ts',
   fullyParallel: true,
-  workers: 3,
+  workers: 4,
   timeout: 25_000,
   reporter: 'line',
   outputDir: 'node_modules/.playwright',

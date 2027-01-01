@@ -1,7 +1,7 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cbzFile, copyFile, openCopy, pdfFile, save, stripFiles } from '../output.ts'
 import type { Paper } from '../render/pdf.ts'
-import { addComic, say, useApp } from '../store/app.ts'
+import { addComic, getApp, say, useApp } from '../store/app.ts'
 import { useFaces } from './faces.tsx'
 import { Sheet } from './Sheet.tsx'
 
@@ -9,14 +9,20 @@ const papers: { id: Paper; name: string }[] = [
   { id: 'a4', name: 'A4' },
   { id: 'letter', name: 'Letter' },
 ]
-const usual = (): Paper => (/-(US|CA|MX|PH|CL|CO)$/i.test(navigator.language) ? 'letter' : 'a4')
+/** What was chosen last, for as long as the page is open. */
+const last: { paper: Paper | null; sketch: boolean } = { paper: null, sketch: true }
+const usual = (): Paper => last.paper ?? (/-(US|CA|MX|PH|CL|CO)$/i.test(navigator.language) ? 'letter' : 'a4')
 
 export function Print(): ReactNode {
   const comic = useApp((a) => a.comic)
   const faces = useFaces()
   const [paper, setPaper] = useState<Paper>(usual)
   const [busy, setBusy] = useState('')
-  const [sketch, setSketch] = useState(true)
+  const [sketch, setSketch] = useState(last.sketch)
+  useEffect(() => {
+    last.paper = paper
+    last.sketch = sketch
+  }, [paper, sketch])
   const input = useRef<HTMLInputElement>(null)
   const bare = comic.pages.flatMap((p) => p.panels).filter((p) => !p.picture).length
   const sheets = Math.max(1, Math.ceil(comic.pages.length / 4))
@@ -64,7 +70,7 @@ export function Print(): ReactNode {
           </div>
           {comic.pages.length % 4 !== 0 && (
             <p className="tip">
-              {comic.pages.length} pages: {sheets * 4 - comic.pages.length} stay white. {sheets * 4} would fill the {sheets === 1 ? 'sheet' : 'sheets'}.
+              {comic.pages.length === 1 ? 'One page' : `${comic.pages.length} pages`}: {sheets * 4 - comic.pages.length === 1 ? 'one side stays' : `${sheets * 4 - comic.pages.length} sides stay`} white. {sheets * 4} pages would fill the {sheets === 1 ? 'sheet' : 'sheets'}.
             </p>
           )}
           {bare > 0 && (
@@ -78,7 +84,7 @@ export function Print(): ReactNode {
             </div>
           )}
           <div className="buttons">{button('booklet', 'Save the booklet', async () => save(await pdfFile(comic, faces, 'booklet', paper, sketch)), true)}</div>
-          {bare > 0 && <p className="tip">{bare === 1 ? 'One panel has' : `${bare} panels have`} no picture yet. Draw over the blue lines by hand.</p>}
+          {bare > 0 && <p className="tip">{bare === 1 ? 'One panel has' : `${bare} panels have`} no picture yet. {sketch ? 'Draw over the blue lines by hand.' : 'Draw in them by hand.'}</p>}
         </div>
       </section>
       <section>
@@ -113,7 +119,11 @@ export function Print(): ReactNode {
             onChange={(e) => {
               const file = e.target.files?.[0]
               e.target.value = ''
-              if (file) void make('open', async () => addComic(await openCopy(file), 'read'))
+              if (file) void make('open', async () => {
+                const copy = await openCopy(file)
+                const taken = getApp().shelf.some((s) => s.title === copy.title) || getApp().comic.title === copy.title
+                await addComic(taken ? { ...copy, title: `${copy.title} (copy)` } : copy, 'read')
+              })
             }}
           />
         </div>

@@ -158,3 +158,36 @@ test('without a key: own pictures, a copy, and the copy opened again', async ({ 
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('.spread image')).toHaveCount(1)
 })
+
+test.describe('with a finger', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('a balloon follows the finger up and down, and a tap low on the page changes nothing', async ({ page, context }) => {
+    await page.goto('/')
+    await go(page, 'Change')
+    await page.getByRole('button', { name: 'Next page' }).click()
+    const touch = await context.newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number): Promise<unknown> => touch.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined || y === undefined ? [] : [{ x, y }] })
+    const middle = async (what: string): Promise<[number, number]> => {
+      const b = (await page.locator(what).boundingBox())!
+      return [b.x + b.width / 2, b.y + b.height / 3]
+    }
+    const low = '.stage [data-id="2e-2"]'
+    await page.locator(low).scrollIntoViewIfNeeded()
+    const [x, y] = await middle(low)
+    const scrolled = await page.evaluate(() => scrollY)
+    await send('touchStart', x, y)
+    for (let i = 1; i <= 6; i++) await send('touchMove', x, y - i * 8)
+    await send('touchEnd')
+    const [, moved] = await middle(low)
+    // Not quite the 48 of the finger, because the tail grows.
+    expect(y - moved).toBeGreaterThan(36)
+    expect(await page.evaluate(() => scrollY)).toBe(scrolled)
+    await expect(page.locator('.inspector.open')).toHaveCount(0)
+
+    await send('touchStart', x, moved)
+    await send('touchEnd')
+    await expect(page.getByRole('button', { name: 'Says', pressed: true })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Words' })).toHaveValue('Straight past the *rocks.*')
+  })
+})

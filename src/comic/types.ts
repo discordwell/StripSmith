@@ -35,6 +35,8 @@ export type Picture = {
   width: number
   height: number
   figures: Figure[]
+  /** The person's own photo or drawing. */
+  own?: boolean
 }
 
 /** Which part of the picture the panel shows. zoom 1 = just covers the panel. */

@@ -50,7 +50,7 @@ export const buildComic = (script: Script, story: string, look: string, by: stri
     panels: [
       {
         id: newId(),
-        scene: `The cover of "${title}". ${first.map((p) => p.name).join(' and ')}${first.length > 0 ? ' large in front, ' : ''}the most exciting place of the story behind. The upper third is calm sky or wall.`,
+        scene: `The cover of "${title}". ${first.map((p) => p.name).join(' and ')}${first.length > 0 ? ' large in front, ' : ''}the most exciting place of the story behind.`,
         shot: 'middle',
         people: first.map((p) => p.id),
         words: [{ id: newId(), kind: 'title', text: title }, ...(by.trim() === '' ? [] : [{ id: newId(), kind: 'caption' as const, text: by.trim(), at: { x: 0.5, y: 0.95 }, hand: true }])],

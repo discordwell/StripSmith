@@ -24,6 +24,13 @@ export const personPrompt = (comic: Comic, person: Person): string =>
     NO_WORDS.replace(' The drawing fills the whole picture.', ''),
   ].join('\n')
 
+/** A panel without a description still has its words, and they tell what the faces do. */
+const talking = (panel: Panel, people: Person[]): string => {
+  if (people.length === 0) return ''
+  const said = panel.words.filter((w) => w.who).map((w) => plain(w.text.replaceAll('*', '')))
+  return `${people.map((p) => p.name).join(' and ')}${said.length > 0 ? `. Their faces and gestures fit what is said: ${said.join(' ')}` : ''}`
+}
+
 export type PanelPrompt = { prompt: string; references: Picture[] }
 
 /** References are counted, given a role, and every look is said again: that is what the companies advise against drift. */
@@ -43,7 +50,7 @@ export const panelPrompt = (comic: Comic, panel: Panel): PanelPrompt => {
     ...(roles.length > 0 ? [roles.join(' ')] : []),
     ...(shown.length > 0 ? ['Draw the same characters as in their pictures: same face, same hair, same proportions, same clothes, same colours. Do not redesign them.'] : []),
     ...people.map((p) => `${p.name}: ${stop(plain(p.looks))}`),
-    `What one sees: ${stop(plain(panel.scene) || 'The place, without people')}`,
+    `What one sees: ${stop(plain(panel.scene) || talking(panel, people) || 'The place, without people')}`,
     SHOT[panel.shot],
     ...(people.length > 1 ? [`From left to right: ${people.map((p) => p.name).join(', ')}.`] : []),
     ...(people.length === 0 ? ['No people.'] : people.length === comic.people.length ? [] : ['Nobody else is in the picture.']),

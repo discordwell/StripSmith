@@ -108,7 +108,9 @@ export const paintPanel = (at: PanelPlace, faces: Faces, comic: Comic, { em, exa
   if ((panel.frame ?? 'line') === 'line' || (!panel.picture && pencil)) inside.push({ kind: 'path', path, stroke: line, width: em * 0.15 })
   const stage = { box: exact ? upright(quad, safe) : safe, heads: at.heads, em, capitals: comic.capitals, exact }
   at.placed = place(faces, panel.words, stage)
-  at.tight = isTight(at.placed, stage)
+  // Nobody has said where the heads are in a photo of one's own.
+  const known = !panel.picture || panel.picture.figures.length > 0
+  at.tight = isTight(at.placed, known ? stage : { ...stage, heads: [] })
   const over: Mark[] = panel.front && at.pictureBox ? [{ kind: 'picture', picture: panel.front, box: at.pictureBox, clip: null }] : []
   return { under: [{ kind: 'group', of: 'panel', id: panel.id, marks: inside }], over, words: drawWords(at.placed, ink) }
 }

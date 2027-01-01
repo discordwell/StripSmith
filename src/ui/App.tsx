@@ -35,7 +35,7 @@ function Shelf(): ReactNode {
   return (
     <div className="shelf" ref={box}>
       <button aria-expanded={open} onClick={() => setOpen(!open)} className="title">
-        {comic.title}
+        <span>{comic.title}</span>
       </button>
       {open && (
         <ul>

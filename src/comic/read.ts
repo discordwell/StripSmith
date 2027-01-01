@@ -25,6 +25,7 @@ const picture = (v: unknown): Picture | undefined => {
     width: num(v['width'], 1),
     height: num(v['height'], 1),
     figures: list(v['figures']).map(bag).map((f): Figure => ({ who: str(f['who']), mouth: spot(f['mouth']) ?? { x: 0.5, y: 0.5 }, head: num(f['head'], 0.1) })),
+    ...maybe('own', v['own'] === true ? true : undefined),
   }
 }
 

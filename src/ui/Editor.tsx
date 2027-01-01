@@ -31,7 +31,10 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<Drag | null>(null)
   const moved = useRef(false)
+  /** What a finger has touched. It is chosen when the finger leaves without having moved. */
   const tapped = useRef<Chosen | null>(null)
+  /** True while a finger drags something: then the page must not scroll and no click follows. */
+  const held = useRef(false)
   const gesture = useRef(0)
   const blue = useRef<SVGGElement>(null)
 
@@ -40,7 +43,8 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
     const ring = blue.current?.querySelector('.ring')
     if (!ring || !matchMedia('(max-width: 760px)').matches) return
     const box = ring.getBoundingClientRect()
-    const [top, bottom] = [70, innerHeight * 0.48]
+    const settings = document.querySelector('.inspector')?.getBoundingClientRect().top ?? innerHeight / 2
+    const [top, bottom] = [70, settings - 14]
     if (box.top >= top && box.bottom <= bottom) return
     const off = box.height > bottom - top ? box.top - top : box.top < top ? box.top - top : box.bottom - bottom
     scrollBy({ top: off, behavior: 'smooth' })
@@ -52,8 +56,30 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
   }
   const placeOf = (panelId: string): PanelPlace | undefined => drawn.panels.find((p) => p.panel.id === panelId)
 
+  // On a phone the settings would open under the finger and take the rest of the tap, and they would
+  // open with every scroll that begins on a panel. So a finger chooses only when it is lifted.
+  useEffect(() => {
+    const el = svg.current
+    if (!el) return
+    const start = (e: TouchEvent): void => {
+      const at = e.target instanceof Element ? e.target : null
+      const group = at?.closest('[data-of]')
+      const id = group?.getAttribute('data-id')
+      const picked = chosen.kind === 'panel' && chosen.id === id && page.panels.some((p) => p.id === id && p.picture)
+      held.current = e.touches.length === 1 && (at?.closest('[data-handle]') != null || group?.getAttribute('data-of') === 'words' || picked)
+      // Only this keeps the browser from scrolling: inside an svg it does not look at touch-action.
+      if (held.current) e.preventDefault()
+    }
+    el.addEventListener('touchstart', start, { passive: false })
+    return () => el.removeEventListener('touchstart', start)
+  })
+
   const down = (e: PointerEvent<SVGSVGElement>): void => {
     if (e.button !== 0 || !(e.target instanceof Element)) return
+    const touched = (what: Chosen): void => {
+      if (e.pointerType === 'touch') tapped.current = what
+      else choose(what)
+    }
     const at = spot(e)
     moved.current = false
     tapped.current = null
@@ -78,9 +104,7 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
         const panel = drawn.panels.find((p) => p.panel.words.some((w) => w.id === id))
         const placed = panel?.placed.find((p) => p.words.id === id)
         if (panel && placed) {
-          // With a finger the settings open when it is lifted without having moved: they would cover the page.
-          if (e.pointerType === 'touch') tapped.current = { kind: 'words', id, panel: panel.panel.id }
-          else choose({ kind: 'words', id, panel: panel.panel.id })
+          touched({ kind: 'words', id, panel: panel.panel.id })
           drag.current = { kind: 'words', id, panel, from: at, at: placed.at, pins: pinsOf(panel) }
         }
       } else if (group) {
@@ -90,8 +114,8 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
           const b = panel.pictureBox
           const view = { x: (panel.box.x + panel.box.w / 2 - b.x) / b.w, y: (panel.box.y + panel.box.h / 2 - b.y) / b.h, zoom: panel.panel.view?.zoom ?? 1 }
           drag.current = { kind: 'picture', panel, from: at, view }
-        } else choose({ kind: 'panel', id })
-      } else choose({ kind: 'nothing' })
+        } else touched({ kind: 'panel', id })
+      } else touched({ kind: 'nothing' })
     }
     if (drag.current) svg.current!.setPointerCapture(e.pointerId)
   }
@@ -146,7 +170,12 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
   }
   const up = (): void => {
     drag.current = null
+    if (!held.current) return
     if (tapped.current && !moved.current) choose(tapped.current)
+    tapped.current = null
+  }
+  const click = (): void => {
+    if (tapped.current) choose(tapped.current)
     tapped.current = null
   }
   const cancel = (): void => {
@@ -195,10 +224,10 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
+      onClick={click}
       onPointerCancel={cancel}
     >
       <Marks marks={drawn.marks} version={usePictures()} names={names} />
-      {(chosen.kind === 'panel' || chosen.kind === 'words') && <style>{`.stage [data-id="${CSS.escape(chosen.id)}"] { touch-action: none }`}</style>}
       <g className="blue" ref={blue}>
         {chosen.kind === 'nothing' &&
           gutters(page.grid).map((g, i) => (
