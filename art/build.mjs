@@ -7,8 +7,9 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const out = here + '../public/sample/'
-/** Pixels for the longer side of a picture at most; a full page prints at 300 dpi on a folded A4 sheet. */
+/** Pixels for the longer side of a picture at most, and for the whole of a small one at least. Good for 300 dpi on a folded A4 sheet. */
 const MOST = 2300
+const LEAST = 950_000
 
 if (!isMainThread) {
   const { Resvg } = await import('@resvg/resvg-js')
@@ -19,7 +20,7 @@ if (!isMainThread) {
   const svg = draw(meta)
   const size = new Resvg(svg)
   const shape = size.width / size.height
-  const width = Math.round(Math.min(meta.width ?? size.width, MOST, MOST * shape))
+  const width = Math.round(Math.min(Math.max(meta.width ?? size.width, Math.sqrt(LEAST * shape)), MOST, MOST * shape))
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: width } }).render().asPng()
   const cut = id.endsWith('-front')
   const file = `${id}.${cut ? 'webp' : 'jpg'}`

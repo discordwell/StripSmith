@@ -1,4 +1,22 @@
 {
+ "2a": {
+  "id": "sample/2a.jpg",
+  "width": 1714,
+  "height": 952,
+  "figures": []
+ },
+ "2b": {
+  "id": "sample/2b.jpg",
+  "width": 829,
+  "height": 1146,
+  "figures": []
+ },
+ "2c": {
+  "id": "sample/2c.jpg",
+  "width": 1129,
+  "height": 762,
+  "figures": []
+ },
  "2d": {
   "id": "sample/2d.jpg",
   "width": 1164,
@@ -19,6 +37,119 @@
      "y": 0.60018
     },
     "head": 0.08488
+   }
+  ]
+ },
+ "2e": {
+  "id": "sample/2e.jpg",
+  "width": 870,
+  "height": 1093,
+  "figures": [
+   {
+    "who": "grandad",
+    "mouth": {
+     "x": 0.39562,
+     "y": 0.78017
+    },
+    "head": 0.29429
+   }
+  ]
+ },
+ "3a": {
+  "id": "sample/3a.jpg",
+  "width": 493,
+  "height": 2301,
+  "figures": [
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.43121,
+     "y": 0.1949
+    },
+    "head": 0.07436
+   }
+  ]
+ },
+ "3b": {
+  "id": "sample/3b.jpg",
+  "width": 1115,
+  "height": 836,
+  "figures": [
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.2714,
+     "y": 0.5282
+    },
+    "head": 0.08544
+   }
+  ]
+ },
+ "3c": {
+  "id": "sample/3c.jpg",
+  "width": 1115,
+  "height": 836,
+  "figures": [
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.67988,
+     "y": 0.73577
+    },
+    "head": 0.16479
+   }
+  ]
+ },
+ "3d": {
+  "id": "sample/3d.jpg",
+  "width": 1115,
+  "height": 908,
+  "figures": [
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.59024,
+     "y": 0.55864
+    },
+    "head": 0.26646
+   }
+  ]
+ },
+ "5a": {
+  "id": "sample/5a.jpg",
+  "width": 1714,
+  "height": 799,
+  "figures": [
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.37989,
+     "y": 0.46967
+    },
+    "head": 0.046
+   }
+  ]
+ },
+ "5b": {
+  "id": "sample/5b.jpg",
+  "width": 975,
+  "height": 975,
+  "figures": [
+   {
+    "who": "moon",
+    "mouth": {
+     "x": 0.56459,
+     "y": 0.64201
+    },
+    "head": 0.3002
+   },
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.23621,
+     "y": 0.61111
+    },
+    "head": 0.11828
    }
   ]
  },
@@ -45,6 +176,94 @@
    }
   ]
  },
+ "5d": {
+  "id": "sample/5d.jpg",
+  "width": 745,
+  "height": 1275,
+  "figures": [
+   {
+    "who": "moon",
+    "mouth": {
+     "x": 0.48945,
+     "y": 0.7717
+    },
+    "head": 0.53538
+   }
+  ]
+ },
+ "5e": {
+  "id": "sample/5e.jpg",
+  "width": 745,
+  "height": 1275,
+  "figures": [
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.52835,
+     "y": 0.70436
+    },
+    "head": 0.33204
+   }
+  ]
+ },
+ "5f": {
+  "id": "sample/5f.jpg",
+  "width": 745,
+  "height": 1275,
+  "figures": [
+   {
+    "who": "moon",
+    "mouth": {
+     "x": 0.46237,
+     "y": 0.52568
+    },
+    "head": 0.4
+   },
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.34283,
+     "y": 0.7724
+    },
+    "head": 0.15628
+   }
+  ]
+ },
+ "6b": {
+  "id": "sample/6b.jpg",
+  "width": 1037,
+  "height": 969,
+  "figures": [
+   {
+    "who": "moon",
+    "mouth": {
+     "x": 0.58339,
+     "y": 0.61011
+    },
+    "head": 0.21147
+   },
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.31405,
+     "y": 0.55307
+    },
+    "head": 0.09292
+   }
+  ]
+ },
+ "6d": {
+  "id": "sample/6d.jpg",
+  "width": 1734,
+  "height": 697,
+  "figures": []
+ },
+ "6d-front": {
+  "id": "sample/6d-front.webp",
+  "width": 1734,
+  "height": 697,
+  "figures": []
+ },
  "7a": {
   "id": "sample/7a.jpg",
   "width": 1792,
@@ -65,6 +284,112 @@
      "y": 0.43083
     },
     "head": 0.02007
+   }
+  ]
+ },
+ "7b": {
+  "id": "sample/7b.jpg",
+  "width": 949,
+  "height": 1001,
+  "figures": [
+   {
+    "who": "captain",
+    "mouth": {
+     "x": 0.57673,
+     "y": 0.63082
+    },
+    "head": 0.1977
+   }
+  ]
+ },
+ "c1": {
+  "id": "sample/c1.jpg",
+  "width": 1533,
+  "height": 2300,
+  "figures": [
+   {
+    "who": "moon",
+    "mouth": {
+     "x": 0.5886,
+     "y": 0.78316
+    },
+    "head": 0.23839
+   },
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.30841,
+     "y": 0.45915
+    },
+    "head": 0.09781
+   },
+   {
+    "who": "gull",
+    "mouth": {
+     "x": 0.20399,
+     "y": 0.53831
+    },
+    "head": 0.02431
+   }
+  ]
+ },
+ "captain": {
+  "id": "sample/captain.jpg",
+  "width": 896,
+  "height": 1344,
+  "figures": [
+   {
+    "who": "captain",
+    "mouth": {
+     "x": 0.42933,
+     "y": 0.32973
+    },
+    "head": 0.16018
+   }
+  ]
+ },
+ "grandad": {
+  "id": "sample/grandad.jpg",
+  "width": 896,
+  "height": 1344,
+  "figures": [
+   {
+    "who": "grandad",
+    "mouth": {
+     "x": 0.55673,
+     "y": 0.38111
+    },
+    "head": 0.18508
+   }
+  ]
+ },
+ "moon": {
+  "id": "sample/moon.jpg",
+  "width": 896,
+  "height": 1344,
+  "figures": [
+   {
+    "who": "moon",
+    "mouth": {
+     "x": 0.39127,
+     "y": 0.55867
+    },
+    "head": 0.39509
+   }
+  ]
+ },
+ "pip": {
+  "id": "sample/pip.jpg",
+  "width": 896,
+  "height": 1344,
+  "figures": [
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.53293,
+     "y": 0.35761
+    },
+    "head": 0.2428
    }
   ]
  }

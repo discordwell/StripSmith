@@ -45,7 +45,7 @@ export const moonOverboard = (story: string): Comic => ({
     { id: PIP, name: 'Pip', looks: 'About nine, small and sturdy. Brown skin, round face with freckles, dark brown bob with a straight fringe and an orange hair clip. Bright yellow raincoat to the knee, red rubber boots.', ...portrait(PIP) },
     { id: GRANDAD, name: 'Grandad', looks: 'Big and broad like a barrel. Brown skin, short white beard, bushy white brows, navy roll-neck jumper, grey trousers, orange woolly hat with a bobble. Left foot in white plaster, a brown slipper on the other.', ...portrait(GRANDAD) },
     { id: MOON, name: 'The moon', looks: 'A glowing pale yellow ball as tall as a grown man, a few soft craters, sleepy eyes, small mouth, round cheeks that go pink. No arms, no legs.', ...portrait(MOON) },
-    { id: CAPTAIN, name: 'The captain', looks: 'A woman of about fifty in a dark blue cap and coat, grey plait over one shoulder.', ...portrait(CAPTAIN) },
+    { id: CAPTAIN, name: 'The captain', looks: 'A woman of about forty, tan skin, auburn hair in a bun, gold earrings. Dark blue cap with a gold anchor, dark blue double-breasted coat with gold stripes on the cuffs, red neckerchief.', ...portrait(CAPTAIN) },
   ],
   pages: [
     {
@@ -55,7 +55,7 @@ export const moonOverboard = (story: string): Comic => ({
         panel('c1', {
           shot: 'wide', people: [PIP, MOON], frame: 'bleed',
           scene: 'Cover. Pip stands in a small rowing boat on a wave and hauls on a rope. The rope goes to the huge glowing moon, half under water.',
-          words: [{ kind: 'title', text: 'Moon Overboard' }, { kind: 'caption', text: 'A StripSmith comic', at: { x: 0.5, y: 0.955 } }],
+          words: [{ kind: 'title', text: 'Moon Overboard', size: 0.86 }, { kind: 'caption', text: 'A StripSmith comic', at: { x: 0.5, y: 0.955 } }],
         }),
       ],
     },
@@ -64,7 +64,7 @@ export const moonOverboard = (story: string): Comic => ({
       grid: { rows: [[500, 'panel'], [400, { cols: [[290, 'panel'], [592, 'panel']] }], [456, { cols: [[520, 'panel'], [362, 'panel']] }]] },
       panels: [
         panel('2a', { shot: 'wide', scene: 'The lighthouse on its rock in a storm, its beam on. Rain, breaking waves.', words: [{ kind: 'caption', text: 'The worst night of the year. Ten past nine.' }] }),
-        panel('2b', { shot: 'close', scene: 'The big lamp at the moment it bursts out.', words: [{ kind: 'sound', text: 'Pop!' }] }),
+        panel('2b', { shot: 'close', scene: 'The big lamp at the moment it bursts out.', words: [{ kind: 'sound', text: 'Pop!', size: 1.35, at: { x: 0.5, y: 0.2 }, turn: -9, colour: '#ffd24a' }] }),
         panel('2c', { shot: 'wide', scene: 'The same lighthouse, all dark. Only a small warm kitchen window.', words: [{ kind: 'caption', text: 'And that was that.' }] }),
         panel('2d', { shot: 'middle', people: [GRANDAD, PIP], scene: 'The kitchen. Grandad sits with his plaster foot up and looks at the ceiling. Pip pulls on a boot.', words: [{ kind: 'speech', who: GRANDAD, text: 'Two hundred and twelve steps. And me with *one foot.*' }, { kind: 'speech', who: PIP, text: 'I’ll go!' }] }),
         panel('2e', { shot: 'close', people: [GRANDAD], scene: 'Grandad, serious. Behind him in the round window the black sea.', words: [{ kind: 'speech', who: GRANDAD, text: 'The night ferry comes at twelve, Pip.' }, { kind: 'speech', who: GRANDAD, text: 'Straight past the *rocks.*' }] }),
@@ -92,7 +92,7 @@ export const moonOverboard = (story: string): Comic => ({
       grid: { rows: [[420, 'panel'], [440, { cols: [[1, 'panel'], [1, 'panel']] }], [496, { cols: [[1, 'panel'], [1, 'panel'], [1, 'panel']] }]] },
       panels: [
         panel('5a', { shot: 'wide', people: [PIP], scene: 'Pip in the rowing boat climbs the front of a huge wave. A glow behind the top of the wave.', words: [{ kind: 'shout', who: PIP, text: 'Hellooo?' }] }),
-        panel('5b', { shot: 'middle', people: [MOON], scene: 'The moon comes up beside the boat, cheeks full of water.', words: [{ kind: 'sound', text: 'Glub' }] }),
+        panel('5b', { shot: 'middle', people: [MOON], scene: 'The moon comes up beside the boat, cheeks full of water.', words: [{ kind: 'sound', text: 'Glub', size: 1.1, at: { x: 0.3, y: 0.24 }, turn: -8, colour: '#8fe0e6' }] }),
         panel('5c', { shot: 'middle', people: [PIP, MOON], scene: 'Pip leans out of the boat, nose to nose with the moon. The moon looks away with pink cheeks.', words: [{ kind: 'speech', who: PIP, text: 'You’re the *moon!*' }, { kind: 'whisper', who: MOON, text: 'Please don’t tell anyone.' }] }),
         panel('5d', { shot: 'close', people: [MOON], scene: 'The moon alone, eyes cast down.', words: [{ kind: 'speech', who: MOON, text: 'I leaned over to look at the waves.' }, { kind: 'speech', who: MOON, text: 'I leaned *too far.*' }] }),
         panel('5e', { shot: 'close', people: [PIP], scene: 'Pip, hand on her chin, thinks and looks at the moon.', words: [{ kind: 'speech', who: PIP, text: 'Do you still work when you’re wet?' }] }),
@@ -106,7 +106,7 @@ export const moonOverboard = (story: string): Comic => ({
         panel('6a', { shot: 'wide', people: [PIP, MOON], scene: 'Pip rows with all her strength, the rope is tight, the moon surfs behind her.', words: [{ kind: 'speech', who: PIP, text: 'You’re lighter than you look.' }, { kind: 'speech', who: MOON, text: 'I’m mostly shine.' }] }),
         panel('6b', { shot: 'middle', people: [PIP, MOON], scene: 'The moon is stuck in the lighthouse door. Pip pushes with her back.', words: [{ kind: 'shout', who: PIP, text: 'Breathe in!' }, { kind: 'speech', who: MOON, text: 'I don’t breathe!' }, { kind: 'speech', who: PIP, text: 'Then think *thin!*' }] }),
         panel('6c', { shot: 'wide', people: [], scene: 'The spiral stairs from above. The moon goes up bump by bump, Pip pushes from below.', words: [{ kind: 'sound', text: 'Bump' }, { kind: 'sound', text: 'Bump' }, { kind: 'sound', text: 'Bump' }] }),
-        panel('6d', { shot: 'wide', people: [], scene: 'The ferry, big and close, all small lit windows, comes out of the dark. Rocks with foam.', words: [{ kind: 'sound', text: 'Bwooom' }] }),
+        panel('6d', { shot: 'wide', people: [], scene: 'The ferry, big and close, all small lit windows, comes out of the dark. Rocks with foam.', words: [{ kind: 'sound', text: 'Bwooom', size: 1.5, at: { x: 0.6, y: 0.22 }, turn: -5, colour: '#ffd24a' }] }),
         panel('6e', { shot: 'middle', people: [MOON, PIP], scene: 'The lamp room. The moon sits where the lamp was. Pip points out of the window.', words: [{ kind: 'speech', who: MOON, text: 'I usually do the whole sky.' }, { kind: 'speech', who: PIP, text: 'Tonight, just do *that bit.*' }] }),
       ],
     },
