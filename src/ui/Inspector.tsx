@@ -10,7 +10,7 @@ import { keepPicture, pictureUrl } from '../store/pictures.ts'
 import { pinsOf } from './Editor.tsx'
 import { useFaces } from './faces.tsx'
 import { Close, GridIcon, KindIcon, Minus, Plus } from './icons.tsx'
-import { DrawButton, JobLine } from './Draw.tsx'
+import { DrawButton, JobLine, WishLine } from './Draw.tsx'
 import { useDrawn, usePictures } from './Sheet.tsx'
 
 const KINDS: { kind: WordsKind; name: string }[] = [
@@ -166,6 +166,7 @@ function PanelPart({ comic, page, panel, onSwap, swapping }: { comic: Comic; pag
           <DrawButton panels={[panel]} />
           <PictureButton onPicture={(f) => void ownPicture(panel.id, f)}>My own picture</PictureButton>
         </div>
+        <WishLine key={panel.picture?.id} panel={panel} />
         {panel.picture && (
           <label>
             Closer

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import type { Comic, Panel, Person } from '../comic/types.ts'
 import { choose, useApp } from '../store/app.ts'
 import { forgetKey, keepKey, studioFor, useStudio } from '../studio/key.ts'
+import { changePrompt } from '../studio/prompts.ts'
 import { forgetTrouble, order, panelPrice, stopDrawing, useQueue } from '../studio/queue.ts'
 import { Trouble, type Studio } from '../studio/types.ts'
 
@@ -56,6 +57,33 @@ export function DrawButton({ panels = [], person, main = false }: { panels?: Pan
     >
       {busy ? 'Drawing…' : what + extra + price}
     </button>
+  )
+}
+
+/** Says what should be different in a finished picture. Only there with a key, because only then it can be done. */
+export function WishLine({ panel }: { panel: Panel }): ReactNode {
+  const comic = useApp((a) => a.comic)
+  const studio = useStudio()
+  const { jobs } = useQueue()
+  const [wish, setWish] = useState('')
+  if (!studio || !panel.picture) return null
+  const busy = jobs.some((j) => j.state !== 'failed' && j.id === panel.id)
+  const price = studio.prices.picture + changePrompt(comic, panel, wish).references.length * studio.prices.reference + studio.prices.look
+  return (
+    <form
+      className="wish"
+      onSubmit={(e) => {
+        e.preventDefault()
+        order(studio, [{ kind: 'panel', id: panel.id, wish }])
+        setWish('')
+      }}
+    >
+      <label>
+        Change only this
+        <input value={wish} onChange={(e) => setWish(e.target.value)} placeholder="Her boots are green" />
+      </label>
+      {wish.trim() !== '' && <button disabled={busy}>Change it, about {dollars(price)}</button>}
+    </form>
   )
 }
 

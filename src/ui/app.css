@@ -515,6 +515,12 @@ label.check {
 .desk .turning {
   display: none;
 }
+.stage [data-of]:focus {
+  outline: none;
+}
+.stage [data-of]:focus-visible {
+  outline: 3px solid var(--pencil-deep);
+}
 .stage [data-of='words'] {
   cursor: grab;
 }
@@ -724,6 +730,15 @@ label.check {
 .person > div:last-child {
   display: grid;
   gap: 10px;
+}
+.wish {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  width: 100%;
+}
+.wish label {
+  width: 100%;
 }
 .portrait {
   align-self: start;

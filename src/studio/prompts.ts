@@ -53,6 +53,21 @@ export const panelPrompt = (comic: Comic, panel: Panel): PanelPrompt => {
   return { prompt, references }
 }
 
+/** One thing in a finished picture becomes different. The picture itself goes first. */
+export const changePrompt = (comic: Comic, panel: Panel, wish: string): PanelPrompt => {
+  const shown = panel.people.flatMap((id) => comic.people.find((p) => p.id === id && p.picture) ?? [])
+  return {
+    prompt: [
+      'Picture 1 is a finished panel of a comic.',
+      `Change only this: ${stop(plain(wish))}`,
+      'Everything else stays exactly as it is: the people, their faces and clothes, where they stand, the place, the light, the colours, the way of drawing, the cut of the picture.',
+      ...shown.map((p, i) => `Picture ${i + 2} shows ${p.name}, only as a reminder: ${stop(plain(p.looks))}`),
+      NO_WORDS,
+    ].join('\n'),
+    references: [...(panel.picture ? [panel.picture] : []), ...shown.map((p) => p.picture!)],
+  }
+}
+
 const text: Schema = { type: 'string' }
 const object = (properties: { [key: string]: Schema }): Schema => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false })
 const array = (items: Schema): Schema => ({ type: 'array', items })

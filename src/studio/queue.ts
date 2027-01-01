@@ -5,10 +5,10 @@ import { bounds } from '../comic/geometry.ts'
 import { panelQuads } from '../comic/grid.ts'
 import { changeComic, getApp } from '../store/app.ts'
 import { keepPicture, pictureBlob } from '../store/pictures.ts'
-import { panelPrompt, personPrompt } from './prompts.ts'
+import { changePrompt, panelPrompt, personPrompt } from './prompts.ts'
 import { Trouble, type Studio } from './types.ts'
 
-export type Job = { comic: string; kind: 'panel' | 'person'; id: string; state: 'waiting' | 'drawing' | 'failed'; trouble?: string }
+export type Job = { comic: string; kind: 'panel' | 'person'; id: string; /** Only this is to become different in the picture. */ wish?: string; state: 'waiting' | 'drawing' | 'failed'; trouble?: string }
 
 type Queue = { jobs: Job[]; /** Dollars, since the page was opened. */ spent: number }
 let queue: Queue = { jobs: [], spent: 0 }
@@ -59,7 +59,7 @@ const drawOne = async (job: Job, studio: Studio, signal: AbortSignal): Promise<v
   }
   const panel = panelOf(comic, job.id)
   if (!panel) return
-  const { prompt, references } = panelPrompt(comic, panel)
+  const { prompt, references } = job.wish && panel.picture ? changePrompt(comic, panel, job.wish) : panelPrompt(comic, panel)
   const blobs = await Promise.all(references.map((r) => pictureBlob(r.id)))
   const blob = await studio.draw({ prompt, references: blobs, shape: shapeOf(comic, job.id) }, signal)
   set({ spent: queue.spent + studio.prices.picture + references.length * studio.prices.reference })
@@ -113,9 +113,9 @@ const worker = async (studio: Studio, signal: AbortSignal): Promise<void> => {
 }
 
 let running = 0
-export const order = (studio: Studio, wanted: { kind: Job['kind']; id: string }[]): void => {
+export const order = (studio: Studio, wanted: Pick<Job, 'kind' | 'id' | 'wish'>[]): void => {
   const comic = getApp().comic.id
-  const fresh = wanted.map((w): Job => ({ ...w, comic, state: 'waiting' }))
+  const fresh = wanted.map(({ kind, id, wish }): Job => ({ kind, id, ...(wish ? { wish } : {}), comic, state: 'waiting' }))
   const busy = queue.jobs.filter((j) => j.state !== 'failed')
   set({ jobs: [...busy, ...fresh.filter((f) => !busy.some((j) => j.id === f.id))] })
   if (!abort || abort.signal.aborted) abort = new AbortController()

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { changePanel, changeWords, moveGutter, removeWords, swapPanels, type Pins } from '../comic/edit.ts'
 import { clamp, distance, pt, type Pt } from '../comic/geometry.ts'
 import { gutters, type Gutter } from '../comic/grid.ts'
@@ -8,7 +8,7 @@ import { change, choose, getApp, redo, say, turnTo, undo, useApp } from '../stor
 import { Arrow, Plus } from './icons.tsx'
 import { Inspector } from './Inspector.tsx'
 import { Marks } from './Marks.tsx'
-import { Sheet, spoken, useDrawn, usePictures } from './Sheet.tsx'
+import { Sheet, useDrawn, usePictures } from './Sheet.tsx'
 import { addPage } from '../comic/edit.ts'
 
 /** Where every balloon of a panel stands on the page now. */
@@ -94,6 +94,20 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
     if (drag.current) svg.current!.setPointerCapture(e.pointerId)
   }
 
+  /** Choosing with the keyboard: the same as a click, without a drag. */
+  const pick = (of: 'words' | 'panel', id: string): void => {
+    const panel = of === 'panel' ? id : drawn.panels.find((p) => p.panel.words.some((w) => w.id === id))?.panel.id
+    if (!panel) return
+    if (swapping) {
+      if (panel !== swapping) change(swapPanels(swapping, panel))
+      onSwapped()
+    } else choose(of === 'panel' ? { kind: 'panel', id } : { kind: 'words', id, panel })
+  }
+  const names = useMemo(
+    () => new Map(page.panels.flatMap((p, i) => [[p.id, `Panel ${i + 1}: ${p.scene}`] as const, ...p.words.map((w) => [w.id, w.text.replaceAll('*', '')] as const)])),
+    [page],
+  )
+
   const move = (e: PointerEvent<SVGSVGElement>): void => {
     const d = drag.current
     if (!d) return
@@ -161,14 +175,21 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
       ref={svg}
       className={`sheet stage ${swapping ? 'swapping' : ''}`}
       viewBox={`0 0 ${drawn.width} ${drawn.height}`}
-      role="img"
-      aria-label={spoken(comic, page)}
+      role="group"
+      aria-label={`Page ${comic.pages.indexOf(page) + 1}`}
+      onKeyDown={(e) => {
+        const group = (e.key === 'Enter' || e.key === ' ') && e.target instanceof Element ? e.target.closest('[data-of]') : null
+        const id = group?.getAttribute('data-id')
+        if (!group || !id) return
+        e.preventDefault()
+        pick(group.getAttribute('data-of') === 'words' ? 'words' : 'panel', id)
+      }}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={up}
     >
-      <Marks marks={drawn.marks} version={usePictures()} />
+      <Marks marks={drawn.marks} version={usePictures()} names={names} />
       {(chosen.kind === 'panel' || chosen.kind === 'words') && <style>{`.stage [data-id="${CSS.escape(chosen.id)}"] { touch-action: none }`}</style>}
       <g className="blue" ref={blue}>
         {chosen.kind === 'nothing' &&

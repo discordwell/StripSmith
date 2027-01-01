@@ -4,14 +4,14 @@ import type { Mark } from '../render/marks.ts'
 import { pictureUrl } from '../store/pictures.ts'
 
 /** Paints marks on the screen. `version` changes when more pictures have been read. */
-export const Marks = memo(function Marks({ marks }: { marks: Mark[]; version?: number }): ReactNode {
+export const Marks = memo(function Marks({ marks, names }: { marks: Mark[]; version?: number; /** With names, every panel and balloon can be reached with the keyboard. */ names?: Map<string, string> }): ReactNode {
   const id = useId()
   let clips = 0
   const one = (m: Mark, key: number): ReactNode => {
     switch (m.kind) {
       case 'group':
         return (
-          <g key={key} data-of={m.of} data-id={m.id}>
+          <g key={key} data-of={m.of} data-id={m.id} {...(names ? { tabIndex: 0, role: 'button', 'aria-label': names.get(m.id) ?? '' } : {})}>
             {m.marks.map(one)}
           </g>
         )
