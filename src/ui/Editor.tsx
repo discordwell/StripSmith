@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { changePanel, changeWords, moveGutter, swapPanels, type Pins } from '../comic/edit.ts'
+import { clamp, distance, pt, type Pt } from '../comic/geometry.ts'
+import { gutters, type Gutter } from '../comic/grid.ts'
+import type { Comic, Page } from '../comic/types.ts'
+import { PENCIL, type Drawn, type PanelPlace } from '../render/page.ts'
+import { change, choose, getApp, redo, say, turnTo, undo, useApp } from '../store/app.ts'
+import { Arrow, Plus } from './icons.tsx'
+import { Inspector } from './Inspector.tsx'
+import { Marks } from './Marks.tsx'
+import { Sheet, spoken, useDrawn, usePictures } from './Sheet.tsx'
+import { addPage } from '../comic/edit.ts'
+
+/** Where every balloon of a panel stands on the page now. */
+export const pinsOf = (at: PanelPlace): Pins =>
+  new Map(at.placed.map((p) => [p.words.id, { x: (p.at.x - at.box.x) / at.box.w, y: (p.at.y - at.box.y) / at.box.h }]))
+
+type Drag =
+  | { kind: 'words'; id: string; panel: PanelPlace; from: Pt; at: Pt; pins: Pins }
+  | { kind: 'tip'; id: string; panel: PanelPlace; pins: Pins }
+  | { kind: 'picture'; panel: PanelPlace; from: Pt; view: { x: number; y: number; zoom: number } }
+  | { kind: 'gutter'; gutter: Gutter; last: Pt }
+
+const pathOf = (q: Pt[]): string => `M${q.map((p) => `${p.x} ${p.y}`).join('L')}Z`
+
+function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page; swapping: string | null; onSwapped: () => void }): ReactNode {
+  const drawn: Drawn = useDrawn(comic, page)
+  const chosen = useApp((a) => a.chosen)
+  const svg = useRef<SVGSVGElement>(null)
+  const drag = useRef<Drag | null>(null)
+  const moved = useRef(false)
+  const gesture = useRef(0)
+
+  const spot = (e: PointerEvent): Pt => {
+    const m = svg.current!.getScreenCTM()!.inverse()
+    return pt(e.clientX * m.a + m.e, e.clientY * m.d + m.f)
+  }
+  const placeOf = (panelId: string): PanelPlace | undefined => drawn.panels.find((p) => p.panel.id === panelId)
+
+  const down = (e: PointerEvent<SVGSVGElement>): void => {
+    if (e.button !== 0 || !(e.target instanceof Element)) return
+    const at = spot(e)
+    moved.current = false
+    gesture.current++
+    const handle = e.target.closest('[data-handle]')
+    if (handle?.getAttribute('data-handle') === 'tip' && chosen.kind === 'words') {
+      const panel = placeOf(chosen.panel)
+      if (panel) drag.current = { kind: 'tip', id: chosen.id, panel, pins: pinsOf(panel) }
+    } else if (handle?.getAttribute('data-handle') === 'gutter') {
+      const g = gutters(page.grid)[Number(handle.getAttribute('data-id'))]
+      if (g) drag.current = { kind: 'gutter', gutter: g, last: at }
+    } else {
+      const group = e.target.closest('[data-of]')
+      const id = group?.getAttribute('data-id') ?? ''
+      if (swapping) {
+        const target = group?.getAttribute('data-of') === 'words' ? drawn.panels.find((p) => p.panel.words.some((w) => w.id === id))?.panel.id : id
+        if (target && target !== swapping) change(swapPanels(swapping, target))
+        onSwapped()
+        return
+      }
+      if (group?.getAttribute('data-of') === 'words') {
+        const panel = drawn.panels.find((p) => p.panel.words.some((w) => w.id === id))
+        const placed = panel?.placed.find((p) => p.words.id === id)
+        if (panel && placed) {
+          choose({ kind: 'words', id, panel: panel.panel.id })
+          drag.current = { kind: 'words', id, panel, from: at, at: placed.at, pins: pinsOf(panel) }
+        }
+      } else if (group) {
+        const panel = placeOf(id)
+        // The first touch picks the panel. Then its picture can be pushed about.
+        if (chosen.kind === 'panel' && chosen.id === id && panel?.pictureBox) {
+          const b = panel.pictureBox
+          const view = { x: (panel.box.x + panel.box.w / 2 - b.x) / b.w, y: (panel.box.y + panel.box.h / 2 - b.y) / b.h, zoom: panel.panel.view?.zoom ?? 1 }
+          drag.current = { kind: 'picture', panel, from: at, view }
+        } else choose({ kind: 'panel', id })
+      } else choose({ kind: 'nothing' })
+    }
+    if (drag.current) svg.current!.setPointerCapture(e.pointerId)
+  }
+
+  const move = (e: PointerEvent<SVGSVGElement>): void => {
+    const d = drag.current
+    if (!d) return
+    const at = spot(e)
+    const key = `drag${gesture.current}`
+    const start = d.kind === 'gutter' ? d.last : d.kind === 'tip' ? null : d.from
+    if (!moved.current && start && distance(at, start) < 4) return
+    moved.current = true
+    switch (d.kind) {
+      case 'words': {
+        const { box } = d.panel
+        const to = pt(clamp(d.at.x + at.x - d.from.x, 10, drawn.width - 10), clamp(d.at.y + at.y - d.from.y, 10, drawn.height - 10))
+        change(changeWords(d.panel.panel.id, d.id, { at: { x: (to.x - box.x) / box.w, y: (to.y - box.y) / box.h }, hand: true }, d.pins), key)
+        break
+      }
+      case 'tip': {
+        const { box } = d.panel
+        change(changeWords(d.panel.panel.id, d.id, { tip: { x: (at.x - box.x) / box.w, y: (at.y - box.y) / box.h } }, d.pins), key)
+        break
+      }
+      case 'picture': {
+        const b = d.panel.pictureBox!
+        const { box } = d.panel
+        const [hw, hh] = [box.w / 2 / b.w, box.h / 2 / b.h]
+        change(changePanel(d.panel.panel.id, { view: { x: clamp(d.view.x - (at.x - d.from.x) / b.w, hw, 1 - hw), y: clamp(d.view.y - (at.y - d.from.y) / b.h, hh, 1 - hh), zoom: d.view.zoom } }), key)
+        break
+      }
+      case 'gutter': {
+        const by = (d.gutter.down ? at.y - d.last.y : at.x - d.last.x) / d.gutter.length
+        drag.current = { ...d, last: at }
+        change(moveGutter(page.id, d.gutter.path, d.gutter.index, by), key)
+      }
+    }
+  }
+  const up = (): void => {
+    drag.current = null
+  }
+
+  const panel = chosen.kind === 'panel' ? placeOf(chosen.id) : chosen.kind === 'words' ? placeOf(chosen.panel) : undefined
+  const words = chosen.kind === 'words' ? panel?.placed.find((p) => p.words.id === chosen.id) : undefined
+  return (
+    <svg
+      ref={svg}
+      className={`sheet stage ${swapping ? 'swapping' : ''}`}
+      viewBox={`0 0 ${drawn.width} ${drawn.height}`}
+      role="img"
+      aria-label={spoken(comic, page)}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+    >
+      <Marks marks={drawn.marks} version={usePictures()} />
+      <g className="blue">
+        {chosen.kind === 'nothing' &&
+          gutters(page.grid).map((g, i) => (
+            <line key={i} data-handle="gutter" data-id={i} className={g.down ? 'gutter down' : 'gutter'} x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} />
+          ))}
+        {chosen.kind === 'panel' && panel && <path className="ring" d={pathOf(panel.quad)} stroke={PENCIL} />}
+        {words && (
+          <>
+            <rect
+              className="ring thin"
+              stroke={PENCIL}
+              x={words.at.x - words.body.a - 9}
+              y={words.at.y - words.body.b - 9}
+              width={words.body.a * 2 + 18}
+              height={words.body.b * 2 + 18}
+              rx="6"
+            />
+            {words.tip && words.joins === null && <circle data-handle="tip" className="knob" cx={words.tip.x} cy={words.tip.y} r="13" />}
+          </>
+        )}
+      </g>
+    </svg>
+  )
+}
+
+const Rail = ({ comic, page }: { comic: Comic; page: number }): ReactNode => (
+  <nav className="rail" aria-label="Pages">
+    {comic.pages.map((p, i) => (
+      <button key={p.id} aria-current={i === page ? 'page' : undefined} onClick={() => turnTo(i)} aria-label={`Page ${i + 1}`}>
+        <Sheet comic={comic} page={p} className="thumb" />
+        <span>{i + 1}</span>
+      </button>
+    ))}
+    <button
+      className="add"
+      onClick={() => {
+        change(addPage(comic.pages[comic.pages.length - 1]!.id))
+        turnTo(comic.pages.length)
+      }}
+    >
+      <Plus />
+      <span>Page</span>
+    </button>
+  </nav>
+)
+
+export function Editor(): ReactNode {
+  const comic = useApp((a) => a.comic)
+  const at = useApp((a) => a.page)
+  const [swapping, setSwapping] = useState<string | null>(null)
+  const page = comic.pages[at] ?? comic.pages[0]!
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => {
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
+        e.preventDefault()
+        if (e.shiftKey) redo()
+        else undo()
+      } else if (e.key === 'Escape') {
+        setSwapping(null)
+        choose({ kind: 'nothing' })
+      } else if (!typing && e.key === 'PageDown') turnTo(getApp().page + 1)
+      else if (!typing && e.key === 'PageUp') turnTo(getApp().page - 1)
+    }
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  }, [])
+
+  return (
+    <main className="editor">
+      <Rail comic={comic} page={at} />
+      <section className="desk">
+        {swapping && <p className="hint">Now touch the other panel.</p>}
+        <Stage
+          comic={comic}
+          page={page}
+          swapping={swapping}
+          onSwapped={() => {
+            setSwapping(null)
+            say('Swapped.')
+          }}
+        />
+        <div className="turning">
+          <button className="round" onClick={() => turnTo(at - 1)} disabled={at === 0} aria-label="Page before">
+            <Arrow back />
+          </button>
+          <span>
+            {at + 1} of {comic.pages.length}
+          </span>
+          <button className="round" onClick={() => turnTo(at + 1)} disabled={at === comic.pages.length - 1} aria-label="Next page">
+            <Arrow />
+          </button>
+        </div>
+      </section>
+      <Inspector comic={comic} page={page} onSwap={setSwapping} swapping={swapping !== null} />
+    </main>
+  )
+}

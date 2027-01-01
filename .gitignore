@@ -1,63 +1,10 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-venv/
-env/
-ENV/
-build/
-develop-eggs/
+node_modules/
 dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Environment variables
+*.local
 .env
-.env.local
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
 .DS_Store
-Thumbs.db
-
-# Project-specific
-data/temp/*
-!data/temp/.gitkeep
-data/output/*
-!data/output/.gitkeep
 *.log
-stripsmith.log
-
-# Generated files
-*.pdf
-*.png
-*.jpg
-*.jpeg
-*.mp4
-*.wav
-*.mp3
-
-# Keep example story
-!data/stories/sample_story.txt
-
-# API keys and sensitive data
-*.key
-credentials.json
+todo.md
+.audit/
+# Rendered by art/build.mjs, not needed in the repository
+art/out/
