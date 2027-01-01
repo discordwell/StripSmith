@@ -1,0 +1,8 @@
+{
+  "name": "stripsmith-art",
+  "private": true,
+  "type": "module",
+  "description": "Draws the pictures of the sample comic. Only needed when a drawing changes.",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "@resvg/resvg-js": "^2.6.2", "sharp": "^0.35.0" }
+}

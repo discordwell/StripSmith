@@ -1,11 +1,22 @@
-import { mapPath, pt, type Path, type Pt } from '../comic/geometry.ts'
+import { mapPath, pt, type Box, type Path, type Pt } from '../comic/geometry.ts'
 import type { Ink } from '../comic/looks.ts'
 import { captionPath, neckPath, shoutPath, speechPath, tailPath, thoughtPath, trail } from '../lettering/balloons.ts'
-import { glyphOutlines, runPath } from '../lettering/font.ts'
+import { glyphOutlines, runPath, type Faces } from '../lettering/font.ts'
 import { posterScales, swing, type Placed } from '../lettering/place.ts'
+import { blocks, tokens } from '../lettering/typeset.ts'
 import type { Mark } from './marks.ts'
 
 const move = (p: Path, by: Pt): Path => mapPath(p, (x, y) => pt(x + by.x, y + by.y))
+
+/** What is to be seen in a panel, as a note at its foot. */
+export const noteMarks = (faces: Faces, text: string, box: Box, colour: string): Mark[] => {
+  const ts = tokens(faces, text, 'talk', false)
+  if (ts.length === 0) return []
+  const em = 17
+  const lines = blocks(ts, false, 1.15, 20).find((b) => b.width * em <= box.w - 24)?.lines.slice(-Math.max(1, Math.floor((box.h * 0.4) / em))) ?? []
+  const path = lines.flatMap((l, i) => l.runs.flatMap((r) => runPath(r.run, box.x + 12 + r.x * em, box.y + box.h - 12 - (lines.length - 1 - i) * em * 1.15, em)))
+  return [{ kind: 'path', path, fill: colour }]
+}
 
 const textPath = (p: Placed): Path => {
   const { block, em, at } = p

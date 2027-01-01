@@ -103,7 +103,9 @@ export function DrawBar(): ReactNode {
   const drawn = comic.pages.flatMap((p) => p.panels).length - missing.length
   return (
     <div className="drawbar">
-      {people.length > 0 && drawn === 0 ? (
+      {!studio ? (
+        <span>{many(missing.length, 'One panel has', 'panels have')} no picture yet. Click one to put in your own, or have them drawn.</span>
+      ) : people.length > 0 && drawn === 0 ? (
         <>
           <span>First the people: how they look here is how they look everywhere.</span>
           <button onClick={() => choose({ kind: 'people' })}>{many(people.length, 'One person', 'people')}</button>
@@ -111,7 +113,13 @@ export function DrawBar(): ReactNode {
       ) : (
         <span>{many(missing.length, 'One panel has', 'panels have')} no picture yet.</span>
       )}
-      <DrawButton panels={missing} main />
+      {studio ? (
+        <DrawButton panels={missing} main />
+      ) : (
+        <button className="main" onClick={() => askForKey(true)}>
+          Have them drawn
+        </button>
+      )}
     </div>
   )
 }

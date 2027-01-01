@@ -49,7 +49,7 @@ const stripPanel = (panel: Panel, onPage: Box, comic: Comic, faces: Faces, after
     if (crowd < 0.04) break
   }
   const { at, stage } = build(best.rise)
-  const { under, over, words } = paintPanel(at, faces, comic, STRIP_EM, false, stage)
+  const { under, over, words } = paintPanel(at, faces, comic, { em: STRIP_EM, exact: false, pencil: false }, stage)
   const total = best.rise + height + after
   return {
     width: WIDTH,

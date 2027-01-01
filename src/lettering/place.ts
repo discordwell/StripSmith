@@ -78,13 +78,18 @@ const shapes = (faces: Faces, w: Words, stage: Stage, shrink: number): Shape[] =
 
 const boxAt = (at: Pt, b: Body): Box => ({ x: at.x - b.a, y: at.y - b.b, w: b.a * 2, h: b.b * 2 })
 
-/** The tail stops in front of the mouth and never grows into a pole. */
+/** The tail points at the mouth, stops just outside the head, and never grows into a pole. */
 const tipFor = (at: Pt, body: Body, head: Head, em: number): Pt => {
-  const way = distance(at, head.mouth)
+  const way = distance(at, head.mouth) || 1
   const from = reach(body, pt(head.mouth.x - at.x, head.mouth.y - at.y))
   const free = way - from
-  const end = from + clamp(free - Math.min(head.r * 0.75, free * 0.4), Math.min(free * 0.5, em * 0.9), em * 7)
-  return mixPt(at, head.mouth, way === 0 ? 0 : end / way)
+  // Where the line from the balloon to the mouth enters the head, which is an oval with the mouth in its lower third.
+  const [dx, dy] = [(at.x - head.mouth.x) / way, (at.y - head.mouth.y) / way]
+  const [rx, ry, up] = [head.r * 1.02, head.r * 1.22, head.r * 0.45]
+  const [a, b, c] = [(dx / rx) ** 2 + (dy / ry) ** 2, (2 * dy * up) / ry ** 2, (up / ry) ** 2 - 1]
+  const edge = (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a)
+  const end = from + clamp(free - edge - em * 0.25, Math.min(free * 0.6, em * 1.1), em * 7)
+  return mixPt(at, head.mouth, end / way)
 }
 
 const outsideTip = (at: Pt, body: Body, box: Box): Pt => {

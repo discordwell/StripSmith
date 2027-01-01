@@ -66,7 +66,7 @@ const Steps = ({ label, onStep }: { label: string; onStep: (by: number) => void 
 )
 
 function WordsPart({ comic, page, panel, words }: { comic: Comic; page: Page; panel: Panel; words: Words }): ReactNode {
-  const drawn = useDrawn(comic, page)
+  const drawn = useDrawn(comic, page, true)
   const faces = useFaces()
   const field = useRef<HTMLTextAreaElement>(null)
   const pins = pinsOf(drawn.panels.find((p) => p.panel.id === panel.id)!)
@@ -149,7 +149,7 @@ const SHOTS: { shot: Shot; name: string }[] = [
 
 function PanelPart({ comic, page, panel, onSwap, swapping }: { comic: Comic; page: Page; panel: Panel; onSwap: (id: string | null) => void; swapping: boolean }): ReactNode {
   usePictures()
-  const drawn = useDrawn(comic, page)
+  const drawn = useDrawn(comic, page, true)
   const pins = pinsOf(drawn.panels.find((p) => p.panel.id === panel.id)!)
   const zoom = panel.view?.zoom ?? 1
   const add = (kind: WordsKind): void => {

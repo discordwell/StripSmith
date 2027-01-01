@@ -62,7 +62,7 @@ export function Print(): ReactNode {
             ))}
           </div>
           <div className="buttons">{button('booklet', 'Save the booklet', async () => save(await pdfFile(comic, faces, 'booklet', paper)), true)}</div>
-          {bare > 0 && <p className="tip">{bare === 1 ? 'One panel has' : `${bare} panels have`} no picture yet.</p>}
+          {bare > 0 && <p className="tip">{bare === 1 ? 'One panel has' : `${bare} panels have`} no picture yet. Print {bare === 1 ? 'it' : 'them'} white and draw in {bare === 1 ? 'it' : 'them'} by hand.</p>}
         </div>
       </section>
       <section>

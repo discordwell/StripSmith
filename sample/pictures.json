@@ -1,0 +1,71 @@
+{
+ "2d": {
+  "id": "sample/2d.jpg",
+  "width": 1164,
+  "height": 1022,
+  "figures": [
+   {
+    "who": "grandad",
+    "mouth": {
+     "x": 0.27056,
+     "y": 0.43269
+    },
+    "head": 0.09026
+   },
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.71454,
+     "y": 0.60018
+    },
+    "head": 0.08488
+   }
+  ]
+ },
+ "5c": {
+  "id": "sample/5c.jpg",
+  "width": 986,
+  "height": 986,
+  "figures": [
+   {
+    "who": "moon",
+    "mouth": {
+     "x": 0.57744,
+     "y": 0.60862
+    },
+    "head": 0.30832
+   },
+   {
+    "who": "pip",
+    "mouth": {
+     "x": 0.41261,
+     "y": 0.56067
+    },
+    "head": 0.21667
+   }
+  ]
+ },
+ "7a": {
+  "id": "sample/7a.jpg",
+  "width": 1792,
+  "height": 1702,
+  "figures": [
+   {
+    "who": "moon",
+    "mouth": {
+     "x": 0.73215,
+     "y": 0.26539
+    },
+    "head": 0.05776
+   },
+   {
+    "who": "gull",
+    "mouth": {
+     "x": 0.5264,
+     "y": 0.43083
+    },
+    "head": 0.02007
+   }
+  ]
+ }
+}

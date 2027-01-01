@@ -1,7 +1,18 @@
-import type { Comic, Panel, Shot, Words } from '../src/comic/types.ts'
+import type { Comic, Panel, Picture, Shot, Words } from '../src/comic/types.ts'
+import drawn from './pictures.json' with { type: 'json' }
 
-/** The sample comic. Story and words are written for StripSmith; the pictures come from art/. */
-type Draft = { shot: Shot; people?: string[]; scene: string; words?: Omit<Words, 'id'>[]; frame?: Panel['frame'] }
+/** The sample comic. Story and words are written for StripSmith; the pictures come from art/ (build.mjs). */
+type Draft = {
+  shot: Shot
+  people?: string[]
+  scene: string
+  words?: Omit<Words, 'id'>[]
+  frame?: Panel['frame']
+  /** The pictures are drawn larger than their panels. This much brings the panel to what it was drawn for. */
+  zoom?: number
+}
+
+const pictures: { [id: string]: Picture } = drawn
 
 const panel = (id: string, d: Draft): Panel => ({
   id,
@@ -10,12 +21,16 @@ const panel = (id: string, d: Draft): Panel => ({
   people: d.people ?? [],
   words: (d.words ?? []).map((w, i) => ({ id: `${id}-${i + 1}`, ...w })),
   ...(d.frame ? { frame: d.frame } : {}),
+  ...(pictures[id] ? { picture: pictures[id], view: { x: 0.5, y: 0.5, zoom: d.zoom ?? 1.12 } } : {}),
+  ...(pictures[`${id}-front`] ? { front: pictures[`${id}-front`]! } : {}),
 })
 
 const PIP = 'pip'
 const GRANDAD = 'grandad'
 const MOON = 'moon'
 const CAPTAIN = 'captain'
+
+const portrait = (id: string): { picture?: Picture } => (pictures[id] ? { picture: pictures[id] } : {})
 
 export const moonOverboard = (story: string): Comic => ({
   id: 'moon-overboard',
@@ -27,10 +42,10 @@ export const moonOverboard = (story: string): Comic => ({
   cover: true,
   changed: 0,
   people: [
-    { id: PIP, name: 'Pip', looks: 'About nine, small and sturdy. Brown skin, round face, dark brown bob with a straight fringe. Bright yellow raincoat to the knee, red rubber boots.' },
-    { id: GRANDAD, name: 'Grandad', looks: 'Big and broad like a barrel. Short white beard, bushy white brows, navy roll-neck jumper, grey trousers, orange woolly hat with a bobble. Left foot in white plaster, a brown slipper on the other.' },
-    { id: MOON, name: 'The moon', looks: 'A glowing pale yellow ball as tall as a grown man, a few soft craters, sleepy eyes, small mouth, round cheeks that go pink. No arms, no legs.' },
-    { id: CAPTAIN, name: 'The captain', looks: 'A woman of about fifty in a dark blue cap and coat, grey plait over one shoulder.' },
+    { id: PIP, name: 'Pip', looks: 'About nine, small and sturdy. Brown skin, round face with freckles, dark brown bob with a straight fringe and an orange hair clip. Bright yellow raincoat to the knee, red rubber boots.', ...portrait(PIP) },
+    { id: GRANDAD, name: 'Grandad', looks: 'Big and broad like a barrel. Brown skin, short white beard, bushy white brows, navy roll-neck jumper, grey trousers, orange woolly hat with a bobble. Left foot in white plaster, a brown slipper on the other.', ...portrait(GRANDAD) },
+    { id: MOON, name: 'The moon', looks: 'A glowing pale yellow ball as tall as a grown man, a few soft craters, sleepy eyes, small mouth, round cheeks that go pink. No arms, no legs.', ...portrait(MOON) },
+    { id: CAPTAIN, name: 'The captain', looks: 'A woman of about fifty in a dark blue cap and coat, grey plait over one shoulder.', ...portrait(CAPTAIN) },
   ],
   pages: [
     {
@@ -40,7 +55,7 @@ export const moonOverboard = (story: string): Comic => ({
         panel('c1', {
           shot: 'wide', people: [PIP, MOON], frame: 'bleed',
           scene: 'Cover. Pip stands in a small rowing boat on a wave and hauls on a rope. The rope goes to the huge glowing moon, half under water.',
-          words: [{ kind: 'title', text: 'Moon Overboard' }],
+          words: [{ kind: 'title', text: 'Moon Overboard' }, { kind: 'caption', text: 'A StripSmith comic', at: { x: 0.5, y: 0.955 } }],
         }),
       ],
     },

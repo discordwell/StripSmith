@@ -124,7 +124,7 @@ export function App(): ReactNode {
             </>
           )}
           <button className="new" aria-current={place === 'new' ? 'page' : undefined} onClick={() => go('new')}>
-            New comic
+            New<span> comic</span>
           </button>
         </span>
       </header>

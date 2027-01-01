@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { changePanel, changeWords, moveGutter, swapPanels, type Pins } from '../comic/edit.ts'
+import { changePanel, changeWords, moveGutter, removeWords, swapPanels, type Pins } from '../comic/edit.ts'
 import { clamp, distance, pt, type Pt } from '../comic/geometry.ts'
 import { gutters, type Gutter } from '../comic/grid.ts'
 import type { Comic, Page } from '../comic/types.ts'
@@ -21,15 +21,29 @@ type Drag =
   | { kind: 'picture'; panel: PanelPlace; from: Pt; view: { x: number; y: number; zoom: number } }
   | { kind: 'gutter'; gutter: Gutter; last: Pt }
 
+const isTyping = (e: KeyboardEvent): boolean => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
+
 const pathOf = (q: Pt[]): string => `M${q.map((p) => `${p.x} ${p.y}`).join('L')}Z`
 
 function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page; swapping: string | null; onSwapped: () => void }): ReactNode {
-  const drawn: Drawn = useDrawn(comic, page)
+  const drawn: Drawn = useDrawn(comic, page, true)
   const chosen = useApp((a) => a.chosen)
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<Drag | null>(null)
   const moved = useRef(false)
   const gesture = useRef(0)
+  const blue = useRef<SVGGElement>(null)
+
+  // On a phone the settings cover the lower half. What is chosen moves up to where it can be seen.
+  useEffect(() => {
+    const ring = blue.current?.querySelector('.ring')
+    if (!ring || !matchMedia('(max-width: 760px)').matches) return
+    const box = ring.getBoundingClientRect()
+    const [top, bottom] = [70, innerHeight * 0.48]
+    if (box.top >= top && box.bottom <= bottom) return
+    const off = box.height > bottom - top ? box.top - top : box.top < top ? box.top - top : box.bottom - bottom
+    scrollBy({ top: off, behavior: 'smooth' })
+  }, [chosen])
 
   const spot = (e: PointerEvent): Pt => {
     const m = svg.current!.getScreenCTM()!.inverse()
@@ -62,8 +76,10 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
         const panel = drawn.panels.find((p) => p.panel.words.some((w) => w.id === id))
         const placed = panel?.placed.find((p) => p.words.id === id)
         if (panel && placed) {
+          const chosenBefore = chosen.kind === 'words' && chosen.id === id
           choose({ kind: 'words', id, panel: panel.panel.id })
-          drag.current = { kind: 'words', id, panel, from: at, at: placed.at, pins: pinsOf(panel) }
+          // A finger first chooses and then moves, so that one can scroll with the finger on the page.
+          if (e.pointerType !== 'touch' || chosenBefore) drag.current = { kind: 'words', id, panel, from: at, at: placed.at, pins: pinsOf(panel) }
         }
       } else if (group) {
         const panel = placeOf(id)
@@ -116,6 +132,28 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
     drag.current = null
   }
 
+  // A chosen balloon also obeys the keys: arrows push it, Delete takes it away.
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => {
+      if (chosen.kind !== 'words' || isTyping(e)) return
+      const at = placeOf(chosen.panel)
+      const placed = at?.placed.find((p) => p.words.id === chosen.id)
+      if (!at || !placed) return
+      const step = e.shiftKey ? 30 : 6
+      const [dx, dy]: readonly [number, number] = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, [number, number]>)[e.key] ?? [0, 0]
+      if (dx !== 0 || dy !== 0) {
+        const to = { x: (placed.at.x + dx - at.box.x) / at.box.w, y: (placed.at.y + dy - at.box.y) / at.box.h }
+        change(changeWords(chosen.panel, chosen.id, { at: to, hand: true }, pinsOf(at)), `push${chosen.id}`)
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && placed.words.kind !== 'title') {
+        change(removeWords(chosen.panel, chosen.id, pinsOf(at)))
+        choose({ kind: 'panel', id: chosen.panel })
+      } else return
+      e.preventDefault()
+    }
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  })
+
   const panel = chosen.kind === 'panel' ? placeOf(chosen.id) : chosen.kind === 'words' ? placeOf(chosen.panel) : undefined
   const words = chosen.kind === 'words' ? panel?.placed.find((p) => p.words.id === chosen.id) : undefined
   return (
@@ -131,7 +169,8 @@ function Stage({ comic, page, swapping, onSwapped }: { comic: Comic; page: Page;
       onPointerCancel={up}
     >
       <Marks marks={drawn.marks} version={usePictures()} />
-      <g className="blue">
+      {(chosen.kind === 'panel' || chosen.kind === 'words') && <style>{`.stage [data-id="${CSS.escape(chosen.id)}"] { touch-action: none }`}</style>}
+      <g className="blue" ref={blue}>
         {chosen.kind === 'nothing' &&
           gutters(page.grid).map((g, i) => (
             <line key={i} data-handle="gutter" data-id={i} className={g.down ? 'gutter down' : 'gutter'} x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} />
@@ -160,7 +199,7 @@ const Rail = ({ comic, page }: { comic: Comic; page: number }): ReactNode => (
   <nav className="rail" aria-label="Pages">
     {comic.pages.map((p, i) => (
       <button key={p.id} aria-current={i === page ? 'page' : undefined} onClick={() => turnTo(i)} aria-label={`Page ${i + 1}`}>
-        <Sheet comic={comic} page={p} className="thumb" />
+        <Sheet comic={comic} page={p} className="thumb" pencil />
         <span>{i + 1}</span>
       </button>
     ))}
@@ -185,7 +224,7 @@ export function Editor(): ReactNode {
 
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
-      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
+      const typing = isTyping(e)
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
         e.preventDefault()
         if (e.shiftKey) redo()

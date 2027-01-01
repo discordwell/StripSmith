@@ -8,10 +8,10 @@ import { Marks } from './Marks.tsx'
 export const usePictures = (): number => useSyncExternalStore(onPictures, picturesVersion)
 
 /** The drawn page. Only what the drawing depends on makes it draw again. */
-export const useDrawn = (comic: Comic, page: Page): Drawn => {
+export const useDrawn = (comic: Comic, page: Page, pencil: boolean): Drawn => {
   const faces = useFaces()
   const { look, capitals } = comic
-  return useMemo(() => drawPage({ ...comic, look, capitals }, page, faces), [page, look, capitals, faces])
+  return useMemo(() => drawPage({ ...comic, look, capitals }, page, faces, pencil), [page, look, capitals, faces, pencil])
 }
 
 /** What a screen reader says for a page. */
@@ -35,6 +35,6 @@ export function Piece({ drawn, label, className }: { drawn: Drawn; label: string
   )
 }
 
-export function Sheet({ comic, page, className }: { comic: Comic; page: Page; className?: string }): ReactNode {
-  return <Piece drawn={useDrawn(comic, page)} label={spoken(comic, page)} {...(className ? { className } : {})} />
+export function Sheet({ comic, page, className, pencil = false }: { comic: Comic; page: Page; className?: string; pencil?: boolean }): ReactNode {
+  return <Piece drawn={useDrawn(comic, page, pencil)} label={spoken(comic, page)} {...(className ? { className } : {})} />
 }

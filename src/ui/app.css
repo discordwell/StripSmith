@@ -508,7 +508,7 @@ label.check {
   min-height: 0;
   max-width: 100%;
   aspect-ratio: 2 / 3;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -543,6 +543,10 @@ label.check {
   stroke-width: 20;
   stroke-opacity: 0;
   cursor: col-resize;
+}
+.blue .knob,
+.blue .gutter {
+  touch-action: none;
 }
 .blue .gutter.down {
   cursor: row-resize;
@@ -958,6 +962,9 @@ dialog form {
   }
   .new {
     padding: 0 6px;
+  }
+  .new span {
+    display: none;
   }
   main {
     padding-bottom: var(--foot);

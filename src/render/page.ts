@@ -5,12 +5,14 @@ import type { Comic, Page, Panel, Picture, View } from '../comic/types.ts'
 import type { Faces } from '../lettering/font.ts'
 import { place, type Head, type Placed } from '../lettering/place.ts'
 import type { Mark } from './marks.ts'
+import { noteMarks } from './words.ts'
 import { drawWords } from './words.ts'
 
 /** Size of normal lettering on the page, in page units: about 9 point in the folded booklet. */
 export const PAGE_EM = 25
 /** Everything in this colour is a pencil line for the maker and is never printed. */
 export const PENCIL = '#7cc4e6'
+const PENCIL_TEXT = '#3b93bd'
 
 /** Lettering keeps clear of the paper edge, where printers cut or cannot print. */
 const SAFE: Box = { x: MARGIN, y: MARGIN, w: PAGE.w - MARGIN * 2, h: PAGE.h - MARGIN * 2 }
@@ -78,20 +80,36 @@ const sketch = (heads: Head[], box: Box): Mark[] => {
   })
 }
 
-export const paintPanel = (at: PanelPlace, faces: Faces, comic: Comic, em: number, exact: boolean, safe: Box): { under: Mark[]; over: Mark[]; words: Mark[] } => {
+/** A caption that says what one sees needs no note with the same words. */
+const toldAlready = (panel: Panel): boolean => panel.words.map((w) => w.text).join(' ').includes(panel.scene)
+
+export type Style = {
+  /** Size of normal lettering. */
+  em: number
+  /** Balloons stand exactly where they were put. */
+  exact: boolean
+  /** Shows the pencil sketch in panels without a picture. In print they stay white, to be drawn in by hand. */
+  pencil: boolean
+}
+
+export const paintPanel = (at: PanelPlace, faces: Faces, comic: Comic, { em, exact, pencil }: Style, safe: Box): { under: Mark[]; over: Mark[]; words: Mark[] } => {
   const { panel, quad, box } = at
   const { ink } = lookOf(comic.look)
   const path = polygon(quad)
   const inside: Mark[] = []
   if (panel.picture && at.pictureBox) inside.push({ kind: 'picture', picture: panel.picture, box: at.pictureBox, clip: path })
-  else inside.push({ kind: 'path', path, fill: '#ffffff' }, ...sketch(at.heads, box))
-  if ((panel.frame ?? 'line') === 'line') inside.push({ kind: 'path', path, stroke: panel.picture ? ink.line : PENCIL, width: em * 0.15 })
+  else {
+    inside.push({ kind: 'path', path, fill: '#ffffff' })
+    if (pencil) inside.push(...sketch(at.heads, box), ...(toldAlready(panel) ? [] : noteMarks(faces, panel.scene, box, PENCIL_TEXT)))
+  }
+  const line = panel.picture || !pencil ? ink.line : PENCIL
+  if ((panel.frame ?? 'line') === 'line' || (!panel.picture && pencil)) inside.push({ kind: 'path', path, stroke: line, width: em * 0.15 })
   at.placed = place(faces, panel.words, { box: exact ? upright(quad, safe) : safe, heads: at.heads, em, capitals: comic.capitals, exact })
   const over: Mark[] = panel.front && at.pictureBox ? [{ kind: 'picture', picture: panel.front, box: at.pictureBox, clip: null }] : []
   return { under: [{ kind: 'group', of: 'panel', id: panel.id, marks: inside }], over, words: drawWords(at.placed, ink) }
 }
 
-export const drawPage = (comic: Comic, page: Page, faces: Faces): Drawn => {
+export const drawPage = (comic: Comic, page: Page, faces: Faces, pencil = false): Drawn => {
   const { ink } = lookOf(comic.look)
   const quads = panelQuads(page.grid)
   const panels = page.panels.map((panel, i): PanelPlace => {
@@ -100,7 +118,7 @@ export const drawPage = (comic: Comic, page: Page, faces: Faces): Drawn => {
     const at = panel.picture ? pictureBox(panel.picture, box, panel.view) : null
     return { panel, quad, box, pictureBox: at, heads: headsOf(panel, box, at), placed: [] }
   })
-  const painted = panels.map((p) => paintPanel(p, faces, comic, PAGE_EM, true, SAFE))
+  const painted = panels.map((p) => paintPanel(p, faces, comic, { em: PAGE_EM, exact: true, pencil }, SAFE))
   return {
     width: PAGE.w,
     height: PAGE.h,
