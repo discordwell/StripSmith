@@ -82,7 +82,7 @@ export const scriptPrompt = (story: string, pages: number): string => `You adapt
 
 Make exactly ${pages} pages with 3 to 6 panels each. One page may be a single big panel where the story holds its breath.
 
-People: everyone who is seen, each with a name as the story uses it and with "looks": age, build, skin, hair, face, clothes with colours, one thing they always carry or wear. What the story says about looks is law; make up the rest and stay with it. Describe the looks only, never what they do. Animals and things that speak are people too.
+People: everyone who is seen, each with a name as the story uses it and with "looks": age, build, skin, hair, face, clothes with colours, one thing they always carry or wear. What the story says about looks is law; make up the rest and stay with it. Describe the looks only, never what they do. Animals and things that speak are people too. At most six: whoever is only in the background is described in the scene and not listed.
 
 For each panel:
 - scene: one or two sentences on what one sees: where, who, doing what, from which side the light comes. One moment, not a sequence. No words that should be read.

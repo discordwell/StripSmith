@@ -38,7 +38,8 @@ export const posterScales = (block: Block): number[] => block.lines.map((l) => M
 
 type Shape = { block: Block; body: Body; em: number; cost: number }
 
-const shapes = (faces: Faces, w: Words, stage: Stage, shrink: number): Shape[] => {
+/** `crowd` makes sounds smaller when there are several in one panel. */
+const shapes = (faces: Faces, w: Words, stage: Stage, shrink: number, crowd: number): Shape[] => {
   const { box } = stage
   const voice = voiceOf(w.kind)
   const ts = tokens(faces, w.text, voice, stage.capitals)
@@ -48,7 +49,7 @@ const shapes = (faces: Faces, w: Words, stage: Stage, shrink: number): Shape[] =
     const options = blocks(ts, false, 0.86, w.kind === 'title' ? 3 : 2).map((block): Shape => {
       const title = w.kind === 'title'
       const height = title ? posterScales(block).reduce((sum, k) => sum + k * block.leading, 0) : block.height
-      const em = Math.min((box.w * wide) / block.width, (box.h * high) / height, title ? Infinity : box.w * 0.16 + stage.em) * (w.size ?? 1)
+      const em = Math.min((box.w * wide) / block.width, (box.h * high) / height, title ? Infinity : box.w * 0.16 + stage.em) * (w.size ?? 1) * (title ? 1 : crowd)
       return { block, em, body: { a: (block.width * em) / 2, b: (height * em) / 2 }, cost: -block.width * height * em * em }
     })
     return options.sort((p, q) => p.cost - q.cost).slice(0, 1)
@@ -140,7 +141,13 @@ const costOf = (w: Words, s: Shape, at: Pt, head: Head | undefined, state: State
     return cost + side * 30 + (top === wantTop ? 0 : 4) + (wantTop ? fy : 1 - fy) * 8 + (wrongSide / box.w) * 2
   }
   if (w.kind === 'title') return cost + Math.abs(fx - 0.5) * 30 + fy * 12
-  if (w.kind === 'sound') return cost + Math.abs(fx - 0.5) * 1.5 + Math.abs(fy - 0.55) * 2
+  if (w.kind === 'sound') {
+    // Sounds that follow each other tumble down the panel from left to right.
+    const sounds = count - state.placed.length + state.placed.filter((p) => p.words.kind === 'sound').length
+    const nth = state.placed.filter((p) => p.words.kind === 'sound').length
+    const t = sounds > 1 ? nth / (sounds - 1) : 0.5
+    return cost + Math.abs(fx - (sounds > 1 ? 0.25 + 0.5 * t : 0.5)) * (sounds > 1 ? 9 : 1.5) + Math.abs(fy - (sounds > 1 ? 0.3 + 0.45 * t : 0.55)) * (sounds > 1 ? 9 : 2)
+  }
 
   cost += fy * 3.4
   if (head) {
@@ -173,12 +180,13 @@ export const place = (faces: Faces, words: Words[], stage: Stage): Placed[] => {
   const list = words.filter((w) => w.text.trim() !== '')
   const order = [...list.filter((w) => w.kind !== 'sound'), ...list.filter((w) => w.kind === 'sound')]
   const inOrder = order.filter((w) => w.kind !== 'sound' && w.kind !== 'title').length
+  const spoken = order.filter((w) => w.kind !== 'sound').length
   let best: State = { placed: [], cost: Infinity }
 
   for (const shrink of [1, 0.9, 0.8, 0.7]) {
     let states: State[] = [{ placed: [], cost: 0 }]
     order.forEach((w, k) => {
-      const options = shapes(faces, w, stage, shrink)
+      const options = shapes(faces, w, stage, shrink, 1 / Math.sqrt(Math.max(1, (order.length - spoken) * 0.8)))
       const head = heads.find((h) => h.who === w.who)
       const next: State[] = []
       for (const s of options) {
@@ -191,7 +199,7 @@ export const place = (faces: Faces, words: Words[], stage: Stage): Placed[] => {
           for (const x of xs) {
             for (const y of ys) {
               const at = pt(x, y)
-              const cost = state.cost + costOf(w, s, at, head, state, stage, k, inOrder)
+              const cost = state.cost + costOf(w, s, at, head, state, stage, k, w.kind === 'sound' ? order.length : inOrder)
               if (next.length >= BEAM * 8 && cost > next[next.length - 1]!.cost) continue
               const before = state.placed[state.placed.length - 1]
               const joins = before && isBalloon(w.kind) && w.who !== undefined && before.words.who === w.who && before.words.kind === w.kind && distance(before.at, at) < (before.body.b + s.body.b) * 1.9 + s.body.a * 0.3
