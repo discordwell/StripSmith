@@ -49,7 +49,7 @@ const isTag = (s: string): boolean => words(s) <= 5 && new RegExp(String.raw`\b(
 
 /** Splits after full stops, and puts very short sentences together again. */
 const sentences = (s: string): string[] => {
-  const parts = tidy(s).match(/[^.!?…]+(?:[.!?…]+[”"’)]*|$)/gu)?.map(tidy).filter((p) => p !== '' && !isTag(p)) ?? []
+  const parts = tidy(s).match(/[^.!?…]+(?:[.!?…]+[”"’)]*|$)/gu)?.map(tidy).filter((p) => p !== '') ?? []
   const out: string[] = []
   for (const p of parts) {
     const last = out[out.length - 1]
@@ -87,7 +87,7 @@ const beatsOf = (paragraph: string, known: string[], talkers: string[]): Beat[] 
       rest = after.join(' ')
     }
     for (const t of sentences(rest.replace(/^[\s,.;:!?-]+/, ''))) {
-      if (!/\p{L}/u.test(t) || isTag(t)) continue
+      if (!/\p{L}/u.test(t)) continue
       beats.push({ kind: 'told', text: upper(t.replace(/[,:;]$/, '.')) })
       // Whoever a sentence begins with is the one meant by the next "he" or "she".
       const actor = known.find((n) => mentions(t, n) === 0)
@@ -111,7 +111,8 @@ const beatsOf = (paragraph: string, known: string[], talkers: string[]): Beat[] 
     const called = known.find((n) => mentions(quote, n) === 0 && /^[!,]/.test(quote.slice(n.length)))
     const others = talkers.filter((t) => t !== called)
     const turn = others[others.length - (pronoun || called ? 1 : 2)] ?? others[others.length - 1] ?? ''
-    tell(before)
+    // "Then he said," in front of the words goes into the tail of the balloon.
+    tell(before.replace(/(^|[.!?…]\s+)([^.!?…]*[,:])\s*$/u, (all, start: string, lead: string) => (isTag(lead) ? start : all)))
     if (called) say(called)
     const who = say(named ?? nearVerb ?? here ?? acting ?? turn)
     here = who || null
