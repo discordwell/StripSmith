@@ -22,7 +22,7 @@ export const moonOverboard = (story: string): Comic => ({
   title: 'Moon Overboard',
   by: 'StripSmith',
   story,
-  look: 'print',
+  look: 'glow',
   capitals: true,
   cover: true,
   changed: 0,
@@ -92,7 +92,7 @@ export const moonOverboard = (story: string): Comic => ({
         panel('6b', { shot: 'middle', people: [PIP, MOON], scene: 'The moon is stuck in the lighthouse door. Pip pushes with her back.', words: [{ kind: 'shout', who: PIP, text: 'Breathe in!' }, { kind: 'speech', who: MOON, text: 'I don’t breathe!' }, { kind: 'speech', who: PIP, text: 'Then think *thin!*' }] }),
         panel('6c', { shot: 'wide', people: [], scene: 'The spiral stairs from above. The moon goes up bump by bump, Pip pushes from below.', words: [{ kind: 'sound', text: 'Bump' }, { kind: 'sound', text: 'Bump' }, { kind: 'sound', text: 'Bump' }] }),
         panel('6d', { shot: 'wide', people: [], scene: 'The ferry, big and close, all small lit windows, comes out of the dark. Rocks with foam.', words: [{ kind: 'sound', text: 'Bwooom' }] }),
-        panel('6e', { shot: 'middle', people: [PIP, MOON], scene: 'The lamp room. The moon sits where the lamp was. Pip points out of the window.', words: [{ kind: 'speech', who: PIP, text: 'Tonight, just do *that bit.*' }, { kind: 'speech', who: MOON, text: 'I usually do the whole sky.' }] }),
+        panel('6e', { shot: 'middle', people: [MOON, PIP], scene: 'The lamp room. The moon sits where the lamp was. Pip points out of the window.', words: [{ kind: 'speech', who: MOON, text: 'I usually do the whole sky.' }, { kind: 'speech', who: PIP, text: 'Tonight, just do *that bit.*' }] }),
       ],
     },
     {

@@ -88,7 +88,7 @@ export const readComic = (v: unknown): Comic => {
     title: str(c['title'], 'Untitled'),
     by: str(c['by']),
     story: str(c['story']),
-    look: str(c['look'], 'ink'),
+    look: str(c['look'], 'glow'),
     capitals: c['capitals'] !== false,
     cover: c['cover'] === true,
     changed: num(c['changed'], 0),

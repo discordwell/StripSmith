@@ -27,15 +27,22 @@ const INK: Ink = {
 
 export const LOOKS: Look[] = [
   {
-    id: 'ink',
-    name: 'Ink and colour',
+    id: 'glow',
+    name: 'Ink and light',
     prompt:
-      'Classic adventure comic for children. Confident brush and ink outlines that swell and thin, flat clear colours, one layer of shadow shapes, a little halftone dot in the shadows.',
+      'Modern adventure comic for children. Dark ink outlines that swell and taper, deep rich colours, warm pools of light against blue shadow, soft gradients in the light, a fine paper grain.',
+    ink: { ...INK, line: '#0b1228', paper: '#fdf9ef', balloon: '#fffdf6', caption: '#ffe9a3', sounds: ['#ffd24a', '#ff6b3d', '#fffdf6'], title: '#ffd24a' },
+  },
+  {
+    id: 'ink',
+    name: 'Ink and dots',
+    prompt:
+      'Classic adventure comic. Confident brush and ink outlines that swell and thin, flat clear colours, one layer of shadow shapes, halftone dots where the light falls off.',
     ink: INK,
   },
   {
     id: 'print',
-    name: 'Night print',
+    name: 'Three-colour print',
     prompt:
       'Screen print in three inks on cream paper: deep blue, warm yellow, coral red. Shapes instead of outlines, visible grain and halftone, light shown as bare paper.',
     ink: { ...INK, line: '#101d3c', paper: '#fdf8ea', balloon: '#fffdf4', caption: '#ffe9a3', sounds: ['#ffd24a', '#f2694c', '#fffdf4'], title: '#ffd24a' },
@@ -45,28 +52,20 @@ export const LOOKS: Look[] = [
     name: 'Pencil and wash',
     prompt:
       'Picture-book drawing. Soft pencil line, loose transparent watercolour washes on rough paper, gentle warm light, white of the paper left open at the edges.',
-    ink: { ...INK, line: '#2b2622', paper: '#ffffff', caption: '#f6ecd6', sounds: ['#e0693e', '#3c7a89', '#f0b93a'], title: '#e0693e' },
+    ink: { ...INK, line: '#2b2622', caption: '#f6ecd6', sounds: ['#e0693e', '#3c7a89', '#f0b93a'], title: '#f0b93a' },
   },
   {
     id: 'mono',
     name: 'Black and white',
-    prompt:
-      'Black and white comic page. Crisp black ink, solid blacks, grey screentone dots, strong contrast, no colour at all.',
+    prompt: 'Black and white comic page. Crisp black ink, solid blacks, grey screentone dots, strong contrast, no colour at all.',
     ink: { ...INK, caption: '#ffffff', sounds: ['#ffffff'], title: '#ffffff' },
   },
   {
     id: 'paper',
     name: 'Cut paper',
     prompt:
-      'Layered cut-paper collage photographed from above. Coloured card with slightly torn edges, soft real shadows between the layers, simple bold shapes.',
+      'Layered cut-paper collage photographed from above. Coloured card with slightly uneven edges, soft real shadows between the layers, no outlines, simple bold shapes.',
     ink: { ...INK, caption: '#ffeccb', sounds: ['#ff7a45', '#ffd24a', '#ffffff'], title: '#ffd24a' },
-  },
-  {
-    id: 'clay',
-    name: 'Clay models',
-    prompt:
-      'Stop-motion set with hand-made clay figures. Finger marks in the clay, small built scenery, warm film light, shallow depth of field.',
-    ink: { ...INK, caption: '#fff0cf' },
   },
 ]
 

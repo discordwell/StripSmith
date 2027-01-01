@@ -1,0 +1,138 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import { png, standIn } from './standin.ts'
+
+const OPENAI = 'sk-proj-standin0123456789abcdef'
+const GOOGLE = 'AIzaStandin0123456789abcdefghij'
+const STORY = 'The Fox and the Kettle\n\nIt had snowed for nine days. A fox sat on the step.\n\n"Is that your kettle I hear?" said the fox.\n\n"It might be," said Nell.'
+
+const go = (page: Page, name: string): Promise<void> => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click()
+/** What every panel and every balloon of the open page looks like, by id. */
+const looks = (page: Page): Promise<Record<string, string>> =>
+  page.locator('.stage [data-id][data-of]').evaluateAll((all) => Object.fromEntries(all.map((g) => [g.getAttribute('data-id')!, g.innerHTML.replace(/_r_\w+?_\d*|«[^»]+»\d*|:r\w+:\d*/g, '')])))
+const changed = (a: Record<string, string>, b: Record<string, string>): string[] => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).sort()
+
+const openPage = async (page: Page, n: number): Promise<void> => {
+  await page.goto('/')
+  await go(page, 'Change')
+  await page.getByRole('button', { name: `Page ${n}`, exact: true }).click()
+}
+const drag = async (page: Page, what: string, dx: number, dy: number): Promise<void> => {
+  const b = (await page.locator(what).boundingBox())!
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 4]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + dx, y + dy, { steps: 5 })
+  await page.mouse.up()
+}
+
+test('changing one balloon changes nothing else, and a reload loses nothing', async ({ page }) => {
+  await openPage(page, 5)
+  const before = await looks(page)
+  await drag(page, '.stage [data-id="5c-1"]', -25, 15)
+  const moved = await looks(page)
+  expect(changed(before, moved)).toEqual(['5c-1'])
+  await page.getByRole('textbox', { name: 'Words' }).fill('You are the moon, and you are *very* wet!')
+  const said = await looks(page)
+  expect(changed(moved, said)).toEqual(['5c-1'])
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.reload()
+  await go(page, 'Change')
+  await page.getByRole('button', { name: 'Page 5', exact: true }).click()
+  expect(changed(said, await looks(page))).toEqual([])
+})
+
+test('swapping, another layout and undo', async ({ page }) => {
+  await openPage(page, 2)
+  const before = await looks(page)
+  await page.locator('.stage [data-id="2d"]').click({ position: { x: 20, y: 120 } })
+  await page.getByRole('button', { name: 'Swap with…' }).click()
+  await page.locator('.stage [data-id="2e"]').click({ position: { x: 20, y: 120 } })
+  expect(changed(before, await looks(page))).toEqual(['2d', '2d-1', '2d-2', '2e', '2e-1', '2e-2'])
+  await page.keyboard.press('Control+z')
+  expect(changed(before, await looks(page))).toEqual([])
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Layout 2' }).click()
+  await expect(page.locator('.stage [data-of="panel"]')).toHaveCount(5)
+  await page.keyboard.press('Control+z')
+  expect(changed(before, await looks(page))).toEqual([])
+})
+
+for (const [name, key] of [['OpenAI', OPENAI], ['Google', GOOGLE]] as const) {
+  test(`from a story to a printed comic with ${name}`, async ({ page }) => {
+    const asked = await standIn(page)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'New comic' }).click()
+    await page.getByLabel('Your story').fill(STORY)
+    await page.getByRole('button', { name: 'I have a key for pictures' }).click()
+    await page.getByLabel('Key', { exact: true }).fill(key)
+    await page.getByRole('button', { name: 'Use this key' }).click()
+    await page.getByRole('button', { name: /^Make the pages, about \$0\.0/ }).click()
+    await expect(page.getByRole('heading', { name: 'People and look' })).toBeVisible()
+    expect(asked.filter((a) => a.kind === 'picture')).toHaveLength(0)
+
+    await page.getByRole('button', { name: /^Draw 7 pictures and 2 people, about \$0\.\d\d$/ }).click()
+    await expect(page.locator('.drawbar')).toHaveCount(0, { timeout: 20_000 })
+    const pictures = asked.filter((a) => a.kind === 'picture')
+    expect(pictures).toHaveLength(9)
+    // The people are drawn first, and then handed in with every panel that they are in.
+    expect(pictures.slice(0, 2).every((p) => p.prompt.startsWith('Reference picture') && p.references === 0)).toBe(true)
+    const both = pictures.find((p) => p.prompt.includes('sits on the step'))!
+    expect(both.references).toBeGreaterThanOrEqual(2)
+    expect(both.prompt).toContain('Picture 1 shows The fox. Picture 2 shows Nell.')
+    expect(both.prompt).toContain('red plaits')
+
+    await go(page, 'Print')
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save the booklet' }).click()])
+    expect(file.suggestedFilename()).toBe('the-fox-and-the-kettle-booklet.pdf')
+    const pdf = readFileSync(await file.path()).toString('latin1')
+    expect(pdf.match(/\/Subtype \/Image/g)).toHaveLength(7)
+    expect(pdf).toContain('/Count 2 ')
+  })
+}
+
+test('what goes wrong at the company is said in words, and nothing is lost', async ({ page }) => {
+  const credit = { status: 429, error: { type: 'insufficient_quota', code: 'credit_balance_exhausted', message: 'You ran out.' } }
+  let empty = true
+  const asked = await standIn(page, {
+    picture: (n, prompt) => {
+      if (empty && n > 3) return credit
+      if (n === 2) return { status: 429, error: { type: 'rate_limit_error', code: 'rate_limit_exceeded', message: 'Slow down' }, headers: { 'retry-after': '1' } }
+      return prompt.includes('looks back over') ? { status: 400, error: { type: 'image_generation_user_error', code: 'moderation_blocked' } } : null
+    },
+  })
+  await page.goto('/')
+  await page.evaluate((k) => sessionStorage.setItem('stripsmith.key', k), OPENAI)
+  await page.reload()
+  await page.getByRole('button', { name: 'New comic' }).click()
+  await page.getByLabel('Your story').fill(STORY)
+  await page.getByRole('button', { name: /^Make the pages/ }).click()
+  await page.getByRole('button', { name: /^Draw 7 pictures/ }).click()
+  await expect(page.getByText('The OpenAI account has no credit left.').first()).toBeVisible({ timeout: 20_000 })
+  // An empty account is not asked again and again.
+  expect(asked.filter((a) => a.kind === 'picture').length).toBeLessThanOrEqual(7)
+  empty = false
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('OpenAI will not draw this. Change what one sees, and try again.').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('One picture did not arrive.')).toBeVisible()
+  await expect(page.locator('.rail image')).toHaveCount(6)
+})
+
+test('without a key: own pictures, a copy, and the copy opened again', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New comic' }).click()
+  await page.getByLabel('Your story').fill(STORY)
+  await page.getByRole('button', { name: 'Make the pages' }).click()
+  await page.getByRole('button', { name: 'Page 2', exact: true }).click()
+  await page.locator('.stage [data-of="panel"]').first().click({ position: { x: 12, y: 60 } })
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'My own picture' }).first().click()])
+  await chooser.setFiles({ name: 'drawing.png', mimeType: 'image/png', buffer: png(300, 200, 3) })
+  await expect(page.locator('.stage image')).toHaveCount(1)
+  await go(page, 'Print')
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a copy' }).click()])
+  const [again] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Open a copy' }).click()])
+  await again.setFiles({ name: 'copy.stripsmith', mimeType: 'application/zip', buffer: readFileSync(await file.path()) })
+  await expect(page.locator('.reading')).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.spread image')).toHaveCount(1)
+})

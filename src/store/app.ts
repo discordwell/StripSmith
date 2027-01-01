@@ -61,6 +61,7 @@ const save = async (): Promise<void> => {
   const { comic } = app
   try {
     await putOne('comics', comic)
+    lastOpen(comic.id)
     const shelf = [{ id: comic.id, title: comic.title, changed: comic.changed }, ...app.shelf.filter((s) => s.id !== comic.id)]
     set({ shelf, ...(app.comic === comic ? { saving: 'saved' } : {}) })
   } catch {
